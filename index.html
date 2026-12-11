@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Copa Nacional de Boxeo Hilario Reyes 2026 · FMB</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand-block">
+        <div class="brand-badge">FMB · ANEXO I</div>
+        <div>
+          <h1 id="tournament-title">COPA NACIONAL DE BOXEO HILARIO REYES 2026</h1>
+          <p class="subtitle" id="tournament-subtitle">FEDERACIÓN MEXICANA DE BOXEO, A.C. · Del 12 al 17 de diciembre de 2026</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="progress-pill" id="header-progress-pill">
+          <span class="dot"></span>
+          <span id="header-progress-text">0 / 139 combates</span>
+        </div>
+        <button type="button" id="toggle-admin-btn" class="btn btn-outline-light" aria-pressed="false">
+          ⚙ Modo Organizador
+        </button>
+      </div>
+    </div>
+
+    <nav class="main-nav" aria-label="Navegación principal">
+      <div class="container nav-tabs" role="tablist">
+        <button type="button" class="nav-tab active" data-view="resumen" role="tab" aria-selected="true">Resumen General</button>
+        <button type="button" class="nav-tab" data-view="dia" role="tab" aria-selected="false">Día a Día</button>
+        <button type="button" class="nav-tab" data-view="categorias" role="tab" aria-selected="false">Categorías (14)</button>
+        <button type="button" class="nav-tab" data-view="atletas" role="tab" aria-selected="false">Boxeadores</button>
+      </div>
+    </nav>
+  </header>
+
+  <section id="admin-toolbar" class="admin-toolbar hidden" aria-label="Herramientas de organizador">
+    <div class="container admin-toolbar-inner">
+      <div class="admin-status">
+        <strong>Modo Organizador Activo</strong>
+        <span id="admin-source-label">Los cambios se guardan automáticamente en este navegador. Haz clic en cualquier pelea para registrar o editar su resultado.</span>
+      </div>
+      <div class="admin-buttons">
+        <label class="btn btn-sm btn-light file-btn">
+          📥 Importar Excel (.xlsx)
+          <input type="file" id="xlsx-file-input" accept=".xlsx" hidden />
+        </label>
+        <label class="btn btn-sm btn-light file-btn">
+          📄 Importar JSON
+          <input type="file" id="json-file-input" accept=".json" hidden />
+        </label>
+        <button type="button" id="export-json-btn" class="btn btn-sm btn-gold">💾 Exportar results.json</button>
+        <button type="button" id="load-demo-btn" class="btn btn-sm btn-outline-light">🥊 Simular Días 1–2</button>
+        <button type="button" id="reset-results-btn" class="btn btn-sm btn-danger-soft">🗑 Reiniciar</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <main class="container main-content">
+    <section id="view-resumen" class="view-panel active"></section>
+    <section id="view-dia" class="view-panel"></section>
+    <section id="view-categorias" class="view-panel"></section>
+    <section id="view-atletas" class="view-panel"></section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p id="footer-rule"></p>
+      <p class="footer-note">Puntuación oficial: 3 puntos por pelea ganada · 0 puntos si pierde · Actualización por jornada.</p>
+    </div>
+  </footer>
+
+  <!-- Modal para capturar resultado -->
+  <div id="result-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <span class="modal-eyebrow" id="modal-division-label">W51 kg</span>
+          <h2 id="modal-title">Registrar Resultado Oficial</h2>
+        </div>
+        <button type="button" id="modal-close-btn" class="icon-btn" aria-label="Cerrar">✕</button>
+      </div>
+      <form id="result-form" class="modal-body">
+        <p class="modal-bout-meta" id="modal-bout-meta"></p>
+
+        <div class="corner-picker">
+          <label class="corner-option red-option">
+            <input type="radio" name="winner" value="red" required />
+            <span class="corner-tag">ESQUINA ROJA</span>
+            <strong id="modal-red-name">—</strong>
+            <small id="modal-red-state">—</small>
+          </label>
+
+          <label class="corner-option blue-option">
+            <input type="radio" name="winner" value="blue" required />
+            <span class="corner-tag">ESQUINA AZUL</span>
+            <strong id="modal-blue-name">—</strong>
+            <small id="modal-blue-state">—</small>
+          </label>
+        </div>
+
+        <div class="form-group">
+          <label for="modal-method-select">Vía / Decisión Oficial (Anexo I FMB)</label>
+          <select id="modal-method-select" name="method" required></select>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="modal-clear-btn" class="btn btn-danger-outline">Borrar Resultado</button>
+          <div class="modal-footer-right">
+            <button type="button" id="modal-cancel-btn" class="btn btn-secondary">Cancelar</button>
+            <button type="submit" class="btn btn-primary">Guardar Resultado</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/tournament-data.js"></script>
+  <script src="js/standings.js"></script>
+  <script src="js/xlsx-importer.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
