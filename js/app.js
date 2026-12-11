@@ -21,6 +21,7 @@
     athleteSearch: '',
     athleteGenderFilter: 'ALL',
     athleteDivisionFilter: 'ALL',
+    organizerEnabled: false,
     adminMode: false,
     results: {},
     dataSource: 'empty',
@@ -86,16 +87,29 @@
     }
   }
 
+  function hasOrganizerAccess() {
+    try {
+      const params = new URLSearchParams(window.location.search || '');
+      const adminVal = (params.get('admin') || '').toLowerCase();
+      const orgVal = (params.get('organizador') || '').toLowerCase();
+      return ['1', 'true', 'si', 'yes'].includes(adminVal) || ['1', 'true', 'si', 'yes'].includes(orgVal);
+    } catch (_) {
+      return false;
+    }
+  }
+
   async function initResults() {
-    const local = loadLocalState();
-    if (local && ((local.results && Object.keys(local.results).length > 0) || local.hasCustomExcelStructure)) {
-      if (local.hasCustomExcelStructure && local.tournamentData) {
-        state.hasCustomExcelStructure = true;
-        applyTournamentData(local.tournamentData);
+    if (state.organizerEnabled) {
+      const local = loadLocalState();
+      if (local && ((local.results && Object.keys(local.results).length > 0) || local.hasCustomExcelStructure)) {
+        if (local.hasCustomExcelStructure && local.tournamentData) {
+          state.hasCustomExcelStructure = true;
+          applyTournamentData(local.tournamentData);
+        }
+        state.results = local.results || {};
+        state.dataSource = 'local';
+        return;
       }
-      state.results = local.results || {};
-      state.dataSource = 'local';
-      return;
     }
 
     if (window.location.protocol !== 'file:') {
@@ -117,7 +131,7 @@
         // fallback cleanly
       }
     }
-    state.results = local?.results || {};
+    state.results = {};
     state.dataSource = 'empty';
   }
 
@@ -1262,7 +1276,10 @@
 
     const adminBtn = document.getElementById('toggle-admin-btn');
     const toolbar = document.getElementById('admin-toolbar');
+    adminBtn.classList.toggle('hidden', !state.organizerEnabled);
+    toolbar.classList.add('hidden');
     adminBtn.addEventListener('click', () => {
+      if (!state.organizerEnabled) return;
       state.adminMode = !state.adminMode;
       adminBtn.setAttribute('aria-pressed', String(state.adminMode));
       toolbar.classList.toggle('hidden', !state.adminMode);
@@ -1492,6 +1509,7 @@
   }
 
   async function boot() {
+    state.organizerEnabled = hasOrganizerAccess();
     await initResults();
     bindGlobalEvents();
     render();
