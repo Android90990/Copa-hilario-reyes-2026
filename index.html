@@ -10,10 +10,9 @@
   <header class="site-header">
     <div class="container header-inner">
       <div class="brand-block">
-        <div class="brand-badge">FMB · ANEXO I</div>
         <div>
           <h1 id="tournament-title">COPA NACIONAL DE BOXEO HILARIO REYES 2026</h1>
-          <p class="subtitle" id="tournament-subtitle">FEDERACIÓN MEXICANA DE BOXEO, A.C. · Del 12 al 17 de diciembre de 2026</p>
+          <p class="subtitle" id="tournament-subtitle">FEDERACIÓN MEXICANA DE BOXEO, A.C. · Del sábado 12 al jueves 17 de diciembre de 2026</p>
         </div>
       </div>
 
@@ -30,9 +29,11 @@
 
     <nav class="main-nav" aria-label="Navegación principal">
       <div class="container nav-tabs" role="tablist">
-        <button type="button" class="nav-tab active" data-view="resumen" role="tab" aria-selected="true">Resumen General</button>
+        <button type="button" class="nav-tab active" data-view="resumen" role="tab" aria-selected="true">Resumen</button>
+        <button type="button" class="nav-tab" data-view="posiciones" role="tab" aria-selected="false">Posiciones</button>
+        <button type="button" class="nav-tab" data-view="categorias" role="tab" aria-selected="false">Categorías</button>
         <button type="button" class="nav-tab" data-view="dia" role="tab" aria-selected="false">Día a Día</button>
-        <button type="button" class="nav-tab" data-view="categorias" role="tab" aria-selected="false">Categorías (14)</button>
+        <button type="button" class="nav-tab" data-view="horarios" role="tab" aria-selected="false">Horarios</button>
         <button type="button" class="nav-tab" data-view="atletas" role="tab" aria-selected="false">Boxeadores</button>
       </div>
     </nav>
@@ -64,8 +65,10 @@
 
   <main class="container main-content">
     <section id="view-resumen" class="view-panel active"></section>
-    <section id="view-dia" class="view-panel"></section>
+    <section id="view-posiciones" class="view-panel"></section>
     <section id="view-categorias" class="view-panel"></section>
+    <section id="view-dia" class="view-panel"></section>
+    <section id="view-horarios" class="view-panel"></section>
     <section id="view-atletas" class="view-panel"></section>
   </main>
 
@@ -106,7 +109,7 @@
         </div>
 
         <div class="form-group">
-          <label for="modal-method-select">Vía / Decisión Oficial (Anexo I FMB)</label>
+          <label for="modal-method-select">Vía / Decisión Oficial (World Boxing · FMB)</label>
           <select id="modal-method-select" name="method" required></select>
         </div>
 
