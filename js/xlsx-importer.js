@@ -152,7 +152,8 @@
     const m = normalizeText(rawMethod);
     if (!m) return '';
     if (m === 'WO' || m === 'W.O' || m === 'W.O.') return 'W.O.';
-    if (m.includes('5-0') || m === 'DU') return 'DU (5-0)';
+    if (m === 'RSC-I' || m === 'RSCI' || m === 'RSC I' || m === 'RSC-INJURY') return 'RSC-I';
+    if (m.includes('5-0') || m === 'DU' || m === 'WP 5-0') return 'DU (5-0)';
     if (m.includes('4-1')) return 'DD (4-1)';
     if (m.includes('3-2')) return 'DD (3-2)';
     if (['KO', 'TKO', 'RSC', 'ABD', 'DQ'].includes(m)) return m;
@@ -249,8 +250,8 @@
       if (colANorm.startsWith('JORNADA') || colANorm.startsWith('FASE FINAL')) {
         const jTitle = colA.trim();
         const isPlayoffBlock = colANorm.startsWith('FASE FINAL');
-        const sessionMatch = /\((\d{1,2}:\d{2}\s*hrs?)\)/i.exec(jTitle);
-        const defaultSession = sessionMatch ? sessionMatch[1] : isPlayoffBlock ? 'Fase Final' : 'Función única';
+        const sessionMatch = /\(?(\d{1,2}:\d{2}\s*hrs?)\)?/i.exec(jTitle);
+        const defaultSession = sessionMatch ? sessionMatch[1].replace(/\s+/g, ' ') : isPlayoffBlock ? 'Fase Final' : 'Función única';
 
         let j = idx + 1;
         // Skip column header row ("Pelea" / "Fase")

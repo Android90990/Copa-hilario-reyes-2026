@@ -5,7 +5,7 @@
     title: 'COPA NACIONAL DE BOXEO HILARIO REYES 2026',
     organization: 'FEDERACIÓN MEXICANA DE BOXEO, A.C.',
     scoringSummary: 'Sistema Oficial de Puntuación (Victoria = 3 pts | Derrota = 0 pts) y Criterios de Desempate Anexo I FMB',
-    tiebreakerRule: 'Desempate Oficial FMB Anexo I: 1.º Resultado directo · 2.º Victorias por detención (KO/TKO/RSC/ABD/DQ; W.O. no cuenta) · 3.º Decisión unánime (5-0) · 4.º Decisión dividida (4-1 sobre 3-2) · 5.º Diferencial acumulado de tarjetas · 6.º Menor número de sanciones · 7.º Resolución Dirección Técnica FMB.',
+    tiebreakerRule: 'Desempate Oficial FMB / World Boxing: 1.º Resultado directo · 2.º Victorias por detención (KO/RSC/RSC-I/ABD/DQ/TKO; W.O. no cuenta) · 3.º Decisión unánime (5-0) · 4.º Decisión dividida (4-1 sobre 3-2) · 5.º Diferencial acumulado de tarjetas · 6.º Menor número de sanciones · 7.º Resolución Dirección Técnica FMB.',
     totals: {
       divisions: 14,
       boxers: 72,
@@ -77,10 +77,11 @@
     { code: 'DD (4-1)', label: 'DD (4-1) · Decisión Dividida', category: 'decision', cardDiff: 3 },
     { code: 'DD (3-2)', label: 'DD (3-2) · Decisión Dividida', category: 'decision', cardDiff: 1 },
     { code: 'KO', label: 'KO · Nocaut', category: 'stoppage', cardDiff: 0 },
-    { code: 'TKO', label: 'TKO · Nocaut Técnico', category: 'stoppage', cardDiff: 0 },
     { code: 'RSC', label: 'RSC · Réferi Suspende Combate', category: 'stoppage', cardDiff: 0 },
+    { code: 'RSC-I', label: 'RSC-I · Réferi Suspende por Lesión', category: 'stoppage', cardDiff: 0 },
     { code: 'ABD', label: 'ABD · Abandono', category: 'stoppage', cardDiff: 0 },
     { code: 'DQ', label: 'DQ · Descalificación', category: 'stoppage', cardDiff: 0 },
+    { code: 'TKO', label: 'TKO · Nocaut Técnico', category: 'stoppage', cardDiff: 0 },
     { code: 'W.O.', label: 'W.O. · Walkover (No cuenta detención)', category: 'wo', cardDiff: 0 }
   ];
 

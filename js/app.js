@@ -11,13 +11,19 @@
     hasCustomExcelStructure: false,
     activeView: 'resumen',
     selectedKpi: null, // null | 'progress' | 'divisions' | 'boxers' | 'days'
+    posicionesGenderFilter: 'ALL',
+    posicionesSearch: '',
     selectedDayId: DEFAULT_DATA.COMPETITION_DAYS[0].id,
     dayFilterGender: 'ALL',
     dayFilterSession: 'ALL',
     dayFilterStatus: 'ALL',
     showDayStandingsSnapshot: true,
+    divisionGenderFilter: 'ALL',
     selectedDivisionId: DEFAULT_DATA.DIVISIONS[0].id,
-    divisionMaxDayId: '',
+    scheduleDayFilter: 'ALL',
+    scheduleSessionFilter: 'ALL',
+    scheduleGenderFilter: 'ALL',
+    scheduleSearch: '',
     athleteSearch: '',
     athleteGenderFilter: 'ALL',
     athleteDivisionFilter: 'ALL',
@@ -185,7 +191,7 @@
     }
     const catTab = document.querySelector('.nav-tab[data-view="categorias"]');
     if (catTab) {
-      catTab.textContent = `Categorías (${meta.totals.divisions})`;
+      catTab.textContent = 'Categorías';
     }
     document.getElementById('footer-rule').textContent = meta.tiebreakerRule;
     document.getElementById('header-progress-text').textContent = `${snapshot.completedBouts} / ${snapshot.totalBouts} combates`;
@@ -202,15 +208,64 @@
     }
   }
 
-  function renderKpiDetailPanel(snapshot) {
-    if (!state.selectedKpi) return '';
+  function formatShortMethod(code) {
+    if (!code) return '';
+    if (code === 'DU (5-0)') return 'DU 5-0';
+    if (code === 'DD (4-1)') return 'DD 4-1';
+    if (code === 'DD (3-2)') return 'DD 3-2';
+    return code;
+  }
+
+  function renderDecisionTagsHtml(row, options = {}) {
+    const counts = row.methodCounts || {};
+    const order = ['KO', 'RSC', 'RSC-I', 'ABD', 'DQ', 'TKO', 'DU (5-0)', 'DD (4-1)', 'DD (3-2)', 'W.O.'];
+    const seen = new Set();
+    const entries = [];
+
+    for (const code of order) {
+      if (counts[code] > 0) {
+        entries.push([code, counts[code]]);
+        seen.add(code);
+      }
+    }
+    for (const [code, cnt] of Object.entries(counts)) {
+      if (!seen.has(code) && cnt > 0) {
+        entries.push([code, cnt]);
+      }
+    }
+
+    const pills = entries.map(([code, cnt]) => {
+      let cls = 'other';
+      if (ENGINE.STOPPAGE_METHODS.has(code)) cls = 'stoppage';
+      else if (code === 'DU (5-0)') cls = 'unanimous';
+      else if (code === 'DD (4-1)' || code === 'DD (3-2)') cls = 'split';
+      else if (code === 'W.O.') cls = 'wo';
+      const shortLabel = formatShortMethod(code);
+      const text = cnt > 1 ? `${cnt} ${shortLabel}` : shortLabel;
+      return `<span class="dec-pill ${cls}" title="${escapeHtml(code)}">${escapeHtml(text)}</span>`;
+    });
+
+    if (options.showCardDiff && row.cardDiff !== 0) {
+      pills.push(
+        `<span class="dec-pill card-diff" title="Diferencial acumulado en tarjetas">Tarj. ${escapeHtml(formatCardDiff(row.cardDiff))}</span>`
+      );
+    }
+
+    if (pills.length === 0) {
+      return '<span class="dec-empty">—</span>';
+    }
+    return `<div class="decision-tags ${options.compact ? 'compact' : ''}">${pills.join('')}</div>`;
+  }
+
+  function renderKpiDetailPanel(snapshot, kpiKey = state.selectedKpi, extraClass = '') {
+    if (!kpiKey) return '';
     const DATA = state.tournamentData;
 
     let title = '';
     let plainExplanation = '';
     let bodyHtml = '';
 
-    if (state.selectedKpi === 'progress') {
+    if (kpiKey === 'progress') {
       const pending = snapshot.totalBouts - snapshot.completedBouts;
       title = 'Detalle de Avance del Torneo';
       plainExplanation = `Se han terminado ${plural(snapshot.completedBouts, 'pelea', 'peleas')} y ${pending === 1 ? 'falta 1 pelea' : `faltan ${pending} peleas`} por realizarse.`;
@@ -234,7 +289,7 @@
             .join('')}
         </div>
       `;
-    } else if (state.selectedKpi === 'divisions') {
+    } else if (kpiKey === 'divisions') {
       const rrCount = DATA.DIVISIONS.filter((d) => d.format !== 'groups-playoff').length;
       const playoffDivs = DATA.DIVISIONS.filter((d) => d.format === 'groups-playoff');
       title = 'Detalle de las Categorías por Peso';
@@ -261,7 +316,7 @@
           }).join('')}
         </div>
       `;
-    } else if (state.selectedKpi === 'boxers') {
+    } else if (kpiKey === 'boxers') {
       const femCount = DATA.DIVISIONS.filter((d) => d.gender === 'Femenil').reduce((s, d) => s + d.boxerCount, 0);
       const varCount = DATA.DIVISIONS.filter((d) => d.gender === 'Varonil').reduce((s, d) => s + d.boxerCount, 0);
       title = 'Detalle de Boxeadores Inscritos';
@@ -283,7 +338,7 @@
           <button type="button" class="btn btn-sm btn-primary" data-jump-view="atletas">Ver todos los Boxeadores →</button>
         </div>
       `;
-    } else if (state.selectedKpi === 'days') {
+    } else if (kpiKey === 'days') {
       const range = getDateRangeText(DATA.COMPETITION_DAYS);
       title = `Detalle de los ${DATA.COMPETITION_DAYS.length} Días de Competencia`;
       plainExplanation = `${range ? `${range}. ` : ''}Cada categoría alterna días de pelea y de descanso para que todos compitan en las mismas condiciones.`;
@@ -304,14 +359,17 @@
       `;
     }
 
+    const panelIdAttr = extraClass === 'kpi-detail-desktop' ? 'id="kpi-detail-panel"' : '';
+    const closeIdAttr = extraClass === 'kpi-detail-desktop' ? 'id="close-kpi-detail-btn"' : '';
+
     return `
-      <div class="kpi-detail-panel" id="kpi-detail-panel">
+      <div class="kpi-detail-panel ${extraClass}" ${panelIdAttr}>
         <div class="section-header" style="margin-bottom:6px;">
           <div>
             <h3 class="section-title">${escapeHtml(title)}</h3>
             <p class="section-subtitle">${escapeHtml(plainExplanation)}</p>
           </div>
-          <button type="button" id="close-kpi-detail-btn" class="btn btn-sm btn-secondary">✕ Cerrar detalle</button>
+          <button type="button" ${closeIdAttr} data-close-kpi-detail="true" class="btn btn-sm btn-secondary">✕ Cerrar detalle</button>
         </div>
         ${bodyHtml}
       </div>
@@ -342,93 +400,44 @@
       })
       .join('');
 
-    const divCardsHtml = DATA.DIVISIONS.map((div) => {
-      const divState = snapshot.divisionsState[div.id];
-      const mainRows =
-        div.format === 'groups-playoff'
-          ? [...(divState.groupStandings.A || []).slice(0, 2), ...(divState.groupStandings.B || []).slice(0, 2)]
-          : (divState.groupStandings.GENERAL || []).slice(0, 3);
-
-      const leaderItems = mainRows
-        .map((row, idx) => {
-          const rankClass = row.rank === 1 ? 'rank-1' : row.rank === 2 ? 'rank-2' : row.rank === 3 ? 'rank-3' : '';
-          const groupTag = div.format === 'groups-playoff' ? (idx < 2 ? 'A' : 'B') : '';
-          return `
-            <li>
-              <span style="display:flex;align-items:center;gap:6px;min-width:0;">
-                <span class="rank-chip ${rankClass}">${groupTag ? `${groupTag}${row.rank}` : row.rank}</span>
-                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;">${escapeHtml(row.name)}</span>
-              </span>
-              <span class="badge badge-slate">${row.points} pts</span>
-            </li>
-          `;
-        })
-        .join('');
-
-      return `
-        <div class="div-mini-card" data-jump-division="${escapeHtml(div.id)}" role="button" tabindex="0">
-          <div class="div-mini-head ${div.gender === 'Femenil' ? 'femenil' : ''}">
-            <h3>${escapeHtml(div.name)}</h3>
-            <span class="badge" style="background:rgba(255,255,255,0.2);color:#fff;">${divState.totalCompleted}/${divState.totalBouts}</span>
-          </div>
-          <div class="div-mini-body">
-            <div class="div-mini-meta">
-              <span>${escapeHtml(div.system)}</span>
-              <span>${div.boxerCount} atletas</span>
-            </div>
-            <ul class="mini-leader-list">
-              ${leaderItems}
-            </ul>
-          </div>
-        </div>
-      `;
-    }).join('');
-
     const femDivsCount = DATA.DIVISIONS.filter((d) => d.gender === 'Femenil').length;
     const varDivsCount = DATA.DIVISIONS.filter((d) => d.gender === 'Varonil').length;
     const dateRangeShort = getDateRangeText(DATA.COMPETITION_DAYS).replace(/ de 20\d{2}/g, '');
 
+    const renderKpiSlot = (key, extraCardClass, label, valueHtml, metaHtml, extraBody = '') => {
+      const isSelected = state.selectedKpi === key;
+      return `
+        <div class="kpi-slot">
+          <button type="button" class="kpi-card ${extraCardClass} ${isSelected ? 'selected' : ''}" data-select-kpi="${key}" aria-expanded="${isSelected}">
+            <div class="kpi-top-row">
+              <span class="kpi-label">${label}</span>
+              <span class="kpi-hint">${isSelected ? 'Ocultar ▴' : 'Ver detalle ▾'}</span>
+            </div>
+            <div class="kpi-value">${valueHtml}</div>
+            <div class="kpi-meta">${metaHtml}</div>
+            ${extraBody}
+          </button>
+          ${isSelected ? renderKpiDetailPanel(snapshot, key, 'kpi-detail-inline') : ''}
+        </div>
+      `;
+    };
+
     container.innerHTML = `
       <div class="kpi-grid">
-        <button type="button" class="kpi-card ${state.selectedKpi === 'progress' ? 'selected' : ''}" data-select-kpi="progress">
-          <div class="kpi-top-row">
-            <span class="kpi-label">Avance del Torneo</span>
-            <span class="kpi-hint">Ver detalle ▾</span>
-          </div>
-          <div class="kpi-value">${snapshot.completedBouts} <span style="font-size:1rem;color:var(--text-muted)">/ ${snapshot.totalBouts}</span></div>
-          <div class="kpi-meta">${pct}% de peleas terminadas</div>
-          <div class="progress-bar-wrap"><div class="progress-bar-fill" style="width:${pct}%"></div></div>
-        </button>
-
-        <button type="button" class="kpi-card crimson ${state.selectedKpi === 'divisions' ? 'selected' : ''}" data-select-kpi="divisions">
-          <div class="kpi-top-row">
-            <span class="kpi-label">Categorías</span>
-            <span class="kpi-hint">Ver detalle ▾</span>
-          </div>
-          <div class="kpi-value">${DATA.TOURNAMENT_META.totals.divisions}</div>
-          <div class="kpi-meta">${femDivsCount} Femenil · ${varDivsCount} Varonil</div>
-        </button>
-
-        <button type="button" class="kpi-card gold ${state.selectedKpi === 'boxers' ? 'selected' : ''}" data-select-kpi="boxers">
-          <div class="kpi-top-row">
-            <span class="kpi-label">Boxeadores</span>
-            <span class="kpi-hint">Ver detalle ▾</span>
-          </div>
-          <div class="kpi-value">${DATA.TOURNAMENT_META.totals.boxers}</div>
-          <div class="kpi-meta">Participantes</div>
-        </button>
-
-        <button type="button" class="kpi-card green ${state.selectedKpi === 'days' ? 'selected' : ''}" data-select-kpi="days">
-          <div class="kpi-top-row">
-            <span class="kpi-label">Días de Combate</span>
-            <span class="kpi-hint">Ver detalle ▾</span>
-          </div>
-          <div class="kpi-value">${DATA.TOURNAMENT_META.totals.days}</div>
-          <div class="kpi-meta">${escapeHtml(dateRangeShort)}</div>
-        </button>
+        ${renderKpiSlot(
+          'progress',
+          '',
+          'Avance del Torneo',
+          `${snapshot.completedBouts} <span style="font-size:1rem;color:var(--text-muted)">/ ${snapshot.totalBouts}</span>`,
+          `${pct}% de peleas terminadas`,
+          `<div class="progress-bar-wrap"><div class="progress-bar-fill" style="width:${pct}%"></div></div>`
+        )}
+        ${renderKpiSlot('divisions', 'crimson', 'Categorías', `${DATA.TOURNAMENT_META.totals.divisions}`, `${femDivsCount} Femenil · ${varDivsCount} Varonil`)}
+        ${renderKpiSlot('boxers', 'gold', 'Boxeadores', `${DATA.TOURNAMENT_META.totals.boxers}`, 'Participantes')}
+        ${renderKpiSlot('days', 'green', 'Días de Combate', `${DATA.TOURNAMENT_META.totals.days}`, escapeHtml(dateRangeShort))}
       </div>
 
-      ${renderKpiDetailPanel(snapshot)}
+      ${state.selectedKpi ? renderKpiDetailPanel(snapshot, state.selectedKpi, 'kpi-detail-desktop') : ''}
 
       <div class="card">
         <div class="section-header">
@@ -436,27 +445,151 @@
             <h2 class="section-title">Calendario Día a Día</h2>
             <p class="section-subtitle">Toca cualquier día para ver sus peleas y cómo iban las posiciones al final de la jornada.</p>
           </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-sm btn-primary" data-jump-view="posiciones">Ver Posiciones →</button>
+            <button type="button" class="btn btn-sm btn-secondary" data-jump-view="horarios">Ver Horarios →</button>
+          </div>
         </div>
         <div class="days-grid">${dayCardsHtml}</div>
       </div>
 
       <div class="card">
-        <div class="section-header">
+        <div class="section-header" style="margin-bottom:8px;">
           <div>
-            <h2 class="section-title">Posiciones Actuales por Categoría</h2>
-            <p class="section-subtitle">Elige una categoría para consultar su tabla completa, sus cruces y sus peleas.</p>
+            <h2 class="section-title">¿Cómo funciona el torneo?</h2>
+            <p class="section-subtitle">Guía rápida para seguir cada combate y entender los puntajes.</p>
           </div>
         </div>
-        <div class="division-summary-grid">${divCardsHtml}</div>
-        <div class="footnote-box">
-          <strong>¿Cómo se leen las posiciones?</strong>
-          <ul class="footnote-list">
-            <li><strong>Puntos:</strong> Cada pelea ganada vale <strong>3 puntos</strong> y perder vale <strong>0 puntos</strong>.</li>
-            <li><strong>Medallas:</strong> 1.º lugar es Oro, 2.º Plata y 3.º Bronce.</li>
-            <li><strong>Grupos (60 kg y 70 kg):</strong> Se muestran los 2 mejores del Grupo A (A1, A2) y del Grupo B (B1, B2) que avanzan a semifinales.</li>
+        <div class="footnote-box" style="margin-top:0;">
+          <ul class="footnote-list" style="margin-top:0;">
+            <li><strong>Puntos:</strong> Cada pelea ganada suma <strong>3 puntos</strong>; perder suma <strong>0 puntos</strong>.</li>
+            <li><strong>Medallas:</strong> 1.º lugar gana Oro, 2.º Plata y 3.º Bronce.</li>
+            <li><strong>Grupos (60 kg y 70 kg):</strong> Los 2 mejores del Grupo A y del Grupo B avanzan a Semifinales y Gran Final.</li>
+            <li><strong>Horarios:</strong> Hay dos sesiones al día (<strong>12:00 hrs</strong> y <strong>17:00 hrs</strong>), excepto el <strong>lunes</strong> (función única).</li>
           </ul>
         </div>
       </div>
+    `;
+  }
+
+  function renderPosicionesView(snapshot) {
+    const DATA = state.tournamentData;
+    const container = document.getElementById('view-posiciones');
+    const q = stripAccents(state.posicionesSearch.trim());
+
+    let shownCount = 0;
+    const sectionsHtml = ['Femenil', 'Varonil']
+      .filter((rama) => state.posicionesGenderFilter === 'ALL' || state.posicionesGenderFilter === rama)
+      .map((rama) => {
+        const divs = DATA.DIVISIONS.filter((d) => {
+          if (d.gender !== rama) return false;
+          if (!q) return true;
+          const divMatch = stripAccents(d.name).includes(q) || stripAccents(d.shortName).includes(q);
+          if (divMatch) return true;
+          return d.groups.some((g) => g.boxers.some((b) => stripAccents(b.name).includes(q)));
+        });
+        if (divs.length === 0) return '';
+        shownCount += divs.length;
+
+        const cardsHtml = divs
+          .map((div) => {
+            const divState = snapshot.divisionsState[div.id];
+            const groupsHtml = div.groups
+              .map((grp) => {
+                const rows = divState.groupStandings[grp.id] || [];
+                return `
+                  <div class="pos-group-block">
+                    ${div.groups.length > 1 ? `<div class="pos-group-title">${escapeHtml(grp.name)}</div>` : ''}
+                    <ul class="mini-leader-list">
+                      ${rows
+                        .map((row) => {
+                          const rankClass = row.rank === 1 ? 'rank-1' : row.rank === 2 ? 'rank-2' : row.rank === 3 ? 'rank-3' : '';
+                          const decHtml = row.wins > 0 ? renderDecisionTagsHtml(row, { compact: true }) : '';
+                          return `
+                            <li>
+                              <div class="pos-row-left">
+                                <span class="rank-chip ${rankClass}">${row.rank}${row.tied ? '*' : ''}</span>
+                                <div class="pos-row-info">
+                                  <span class="pos-boxer-name">${escapeHtml(row.name)}</span>
+                                  <span class="pos-row-sub">${row.wins}G-${row.losses}P · ${row.played} ${row.played === 1 ? 'pelea' : 'peleas'}</span>
+                                </div>
+                              </div>
+                              <div class="pos-row-right">
+                                ${decHtml}
+                                <span class="badge badge-slate">${row.points} pts</span>
+                              </div>
+                            </li>
+                          `;
+                        })
+                        .join('')}
+                    </ul>
+                  </div>
+                `;
+              })
+              .join('');
+
+            return `
+              <div class="div-mini-card" data-jump-division="${escapeHtml(div.id)}" role="button" tabindex="0">
+                <div class="div-mini-head ${div.gender === 'Femenil' ? 'femenil' : ''}">
+                  <h3>${escapeHtml(div.name)}</h3>
+                  <span class="badge" style="background:rgba(255,255,255,0.2);color:#fff;">${divState.totalCompleted}/${divState.totalBouts}</span>
+                </div>
+                <div class="div-mini-body">
+                  <div class="div-mini-meta">
+                    <span>${escapeHtml(div.system)} · ${plural(div.boxerCount, 'boxeador', 'boxeadores')}</span>
+                    <span class="pos-open-link">Ver detalle →</span>
+                  </div>
+                  ${groupsHtml}
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+
+        return `
+          <div class="boxer-rama-heading ${rama === 'Femenil' ? 'femenil' : ''}">
+            <span>Rama ${escapeHtml(rama)}</span>
+            <span class="badge" style="background:rgba(255,255,255,0.2);color:#fff;">${plural(divs.length, 'categoría', 'categorías')}</span>
+          </div>
+          <div class="division-summary-grid">${cardsHtml}</div>
+        `;
+      })
+      .join('');
+
+    container.innerHTML = `
+      <div class="card">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Tabla de Posiciones</h2>
+            <p class="section-subtitle">Posiciones actuales de todas las divisiones. Toca cualquier tarjeta para ver su tabla completa y cruces.</p>
+          </div>
+        </div>
+        <div class="filter-bar" style="margin-bottom:0;">
+          <div class="filter-group">
+            <input type="search" id="posiciones-search-input" class="text-input" placeholder="Buscar categoría o boxeador..." value="${escapeHtml(state.posicionesSearch)}" />
+            <select id="posiciones-gender-select" class="select-input">
+              <option value="ALL" ${state.posicionesGenderFilter === 'ALL' ? 'selected' : ''}>Todas las ramas</option>
+              <option value="Femenil" ${state.posicionesGenderFilter === 'Femenil' ? 'selected' : ''}>Rama Femenil</option>
+              <option value="Varonil" ${state.posicionesGenderFilter === 'Varonil' ? 'selected' : ''}>Rama Varonil</option>
+            </select>
+            <span class="badge badge-slate">${plural(shownCount, 'categoría', 'categorías')}</span>
+          </div>
+        </div>
+        <div class="footnote-box">
+          <strong>¿Cómo se leen las posiciones?</strong>
+          <ul class="footnote-list">
+            <li><strong>Puntos:</strong> 3 puntos por pelea ganada · 0 puntos si pierde.</li>
+            <li><strong>Medallas:</strong> 1.º lugar es Oro, 2.º Plata y 3.º Bronce. Un <strong>*</strong> indica empate exacto.</li>
+            <li><strong>Grupos (60 kg y 70 kg):</strong> Los 2 primeros del Grupo A y del Grupo B pasan a semifinales.</li>
+          </ul>
+        </div>
+      </div>
+
+      ${
+        shownCount === 0
+          ? `<div class="card"><p style="margin:0;color:var(--text-muted);">No se encontraron categorías o boxeadores con ese filtro.</p></div>`
+          : sectionsHtml
+      }
     `;
   }
 
@@ -707,9 +840,17 @@
   }
 
   function renderStandingsTableHtml(title, rows) {
+    const pointsFreq = new Map();
+    for (const r of rows) {
+      if (r.played > 0) {
+        pointsFreq.set(r.points, (pointsFreq.get(r.points) || 0) + 1);
+      }
+    }
+
     const rowsHtml = rows
       .map((r) => {
         const rankClass = r.rank === 1 ? 'rank-1' : r.rank === 2 ? 'rank-2' : r.rank === 3 ? 'rank-3' : '';
+        const hasPointsTie = r.played > 0 && (pointsFreq.get(r.points) || 0) > 1;
         return `
           <tr>
             <td><span class="rank-chip ${rankClass}">${r.rank}${r.tied ? '*' : ''}</span></td>
@@ -719,11 +860,7 @@
             <td>${r.wins}</td>
             <td>${r.losses}</td>
             <td class="pts-col">${r.points}</td>
-            <td>${r.stoppages}</td>
-            <td>${r.du50}</td>
-            <td>${r.dd41}</td>
-            <td>${r.dd32}</td>
-            <td>${formatCardDiff(r.cardDiff)}</td>
+            <td class="align-left">${renderDecisionTagsHtml(r, { showCardDiff: hasPointsTie })}</td>
           </tr>
         `;
       })
@@ -736,7 +873,7 @@
             <thead>
               <tr>
                 <th colspan="7" class="group-banner-main">${escapeHtml(title)}</th>
-                <th colspan="5" class="group-banner-tie">DESEMPATES (SI EMPATAN EN PUNTOS)</th>
+                <th class="group-banner-tie">DESEMPATE (WORLD BOXING)</th>
               </tr>
               <tr>
                 <th>Lugar</th>
@@ -746,11 +883,7 @@
                 <th>Ganadas</th>
                 <th>Perdidas</th>
                 <th>Puntos</th>
-                <th title="KO / TKO / RSC / ABD / DQ (W.O. no cuenta)">Por Detención</th>
-                <th title="Decisión Unánime 5-0">Unánime (5-0)</th>
-                <th title="Decisión Dividida 4-1">Dividida (4-1)</th>
-                <th title="Decisión Dividida 3-2">Dividida (3-2)</th>
-                <th title="Ventaja acumulada en tarjetas">Dif. Tarjetas</th>
+                <th class="align-left" title="Victorias por tipo de decisión oficial (World Boxing)">Decisiones</th>
               </tr>
             </thead>
             <tbody>${rowsHtml}</tbody>
@@ -761,7 +894,7 @@
           <ul class="footnote-list">
             <li><strong>Puntos:</strong> 3 puntos por cada pelea ganada · 0 puntos si pierde.</li>
             <li><strong>* (Asterisco):</strong> Significa que esos boxeadores están empatados exactamente en el mismo lugar.</li>
-            <li><strong>Si empatan en puntos, se desempata así:</strong> 1.º Quien ganó la pelea entre ambos · 2.º Más peleas por detención (KO/TKO/RSC/ABD/DQ; W.O. no cuenta) · 3.º Más decisiones unánimes (5-0) · 4.º Más 4-1 sobre 3-2 · 5.º Mejor diferencia de tarjetas.</li>
+            <li><strong>Si empatan en puntos, se desempata así:</strong> 1.º Quien ganó la pelea entre ambos · 2.º Más peleas por detención (KO / RSC / RSC-I / ABD / DQ / TKO; W.O. no cuenta) · 3.º Más decisiones unánimes (DU 5-0) · 4.º Más DD 4-1 sobre DD 3-2 · 5.º Mejor diferencia de tarjetas.</li>
           </ul>
         </div>
       </div>
@@ -782,36 +915,54 @@
       const keyBA = `${b.blue}__${b.red}`;
       if (b.isCompleted) {
         const redWon = b.winnerSide === 'red';
-        cellLookup.set(keyAB, { won: redWon, label: `${redWon ? 'Ganó' : 'Perdió'} · ${b.method || ''}` });
-        cellLookup.set(keyBA, { won: !redWon, label: `${!redWon ? 'Ganó' : 'Perdió'} · ${b.method || ''}` });
+        const shortM = formatShortMethod(b.method);
+        cellLookup.set(keyAB, { won: redWon, method: shortM });
+        cellLookup.set(keyBA, { won: !redWon, method: shortM });
       } else {
         const dayObj = DATA.COMPETITION_DAYS.find((d) => d.id === b.dayId);
         const shortDay = dayObj ? dayObj.shortLabel : '';
-        cellLookup.set(keyAB, { pending: true, label: shortDay });
-        cellLookup.set(keyBA, { pending: true, label: shortDay });
+        const hour = /\d{1,2}:\d{2}/.test(b.session || '') ? b.session.replace(/\s*hrs?/i, '') : '';
+        cellLookup.set(keyAB, { pending: true, day: shortDay, hour });
+        cellLookup.set(keyBA, { pending: true, day: shortDay, hour });
       }
     }
 
-    const shortLastName = (full) => {
-      const parts = full.split(' ');
-      return parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1]}` : full;
+    const formatHeaderName = (full) => {
+      const parts = full.trim().split(/\s+/);
+      if (parts.length <= 1) return `<span>${escapeHtml(full)}</span>`;
+      return `<span>${escapeHtml(parts[0])}</span><small>${escapeHtml(parts[parts.length - 1])}</small>`;
     };
 
-    const headerCols = boxers.map((b) => `<th>${escapeHtml(shortLastName(b.name))}</th>`).join('');
+    const headerCols = boxers.map((b) => `<th class="matrix-col-head">${formatHeaderName(b.name)}</th>`).join('');
     const bodyRows = boxers
       .map((rowBoxer) => {
         const tds = boxers
           .map((colBoxer) => {
-            if (rowBoxer.name === colBoxer.name) return `<td class="matrix-diag">—</td>`;
+            if (rowBoxer.name === colBoxer.name) return `<td class="matrix-diag"><span>•</span></td>`;
             const info = cellLookup.get(`${rowBoxer.name}__${colBoxer.name}`);
-            if (!info) return `<td>—</td>`;
-            if (info.pending) return `<td style="color:var(--text-muted);">${escapeHtml(info.label)}</td>`;
-            return `<td class="${info.won ? 'matrix-win' : 'matrix-loss'}">${escapeHtml(info.label)}</td>`;
+            if (!info) return `<td class="matrix-empty">—</td>`;
+            if (info.pending) {
+              return `
+                <td>
+                  <div class="matrix-chip pending">
+                    <span>${escapeHtml(info.day)}</span>
+                    ${info.hour ? `<small>${escapeHtml(info.hour)}</small>` : ''}
+                  </div>
+                </td>
+              `;
+            }
+            return `
+              <td>
+                <div class="matrix-chip ${info.won ? 'win' : 'loss'}">
+                  <span>${info.won ? '✓' : '✕'} ${escapeHtml(info.method || (info.won ? 'Ganó' : 'Perdió'))}</span>
+                </div>
+              </td>
+            `;
           })
           .join('');
         return `
           <tr>
-            <th style="text-align:left;">${escapeHtml(rowBoxer.name)}</th>
+            <th class="matrix-sticky-col">${escapeHtml(rowBoxer.name)}</th>
             ${tds}
           </tr>
         `;
@@ -825,12 +976,17 @@
             <h3 class="section-title">Tabla de Cruces (Todos contra Todos) · ${escapeHtml(group.name)}</h3>
             <p class="section-subtitle">Cruza la fila de un boxeador con la columna de su rival para ver cómo quedaron o qué día pelean.</p>
           </div>
+          <div class="matrix-legend">
+            <span class="matrix-chip win">✓ Ganó</span>
+            <span class="matrix-chip loss">✕ Perdió</span>
+            <span class="matrix-chip pending">Fecha = Por pelear</span>
+          </div>
         </div>
-        <div class="table-responsive">
+        <div class="table-responsive matrix-scroll">
           <table class="matrix-table">
             <thead>
               <tr>
-                <th style="text-align:left;">Boxeador</th>
+                <th class="matrix-sticky-col matrix-corner-head">Boxeador</th>
                 ${headerCols}
               </tr>
             </thead>
@@ -900,26 +1056,46 @@
   function renderDivisionView() {
     const DATA = state.tournamentData;
     const container = document.getElementById('view-categorias');
-    const division = DATA.DIVISIONS.find((d) => d.id === state.selectedDivisionId) || DATA.DIVISIONS[0];
-    const divSnapshot = getSnapshot(state.divisionMaxDayId);
+
+    const visibleDivisions = DATA.DIVISIONS.filter(
+      (d) => state.divisionGenderFilter === 'ALL' || d.gender === state.divisionGenderFilter
+    );
+    const division =
+      visibleDivisions.find((d) => d.id === state.selectedDivisionId) ||
+      visibleDivisions[0] ||
+      DATA.DIVISIONS[0];
+    state.selectedDivisionId = division.id;
+
+    const currentIdx = visibleDivisions.findIndex((d) => d.id === division.id);
+    const prevDiv = currentIdx > 0 ? visibleDivisions[currentIdx - 1] : null;
+    const nextDiv = currentIdx >= 0 && currentIdx < visibleDivisions.length - 1 ? visibleDivisions[currentIdx + 1] : null;
+
+    const divSnapshot = getSnapshot();
     const divState = divSnapshot.divisionsState[division.id];
 
-    const femenilPills = DATA.DIVISIONS.filter((d) => d.gender === 'Femenil')
-      .map(
-        (d) =>
-          `<button type="button" class="div-pill femenil ${d.id === division.id ? 'active' : ''}" data-select-division="${escapeHtml(d.id)}">${escapeHtml(d.shortName)}</button>`
-      )
-      .join('');
-    const varonilPills = DATA.DIVISIONS.filter((d) => d.gender === 'Varonil')
-      .map(
-        (d) =>
-          `<button type="button" class="div-pill varonil ${d.id === division.id ? 'active' : ''}" data-select-division="${escapeHtml(d.id)}">${escapeHtml(d.shortName)}</button>`
-      )
-      .join('');
-
-    const dayOptionsHtml = DATA.COMPETITION_DAYS.map(
-      (d) => `<option value="${escapeHtml(d.id)}" ${state.divisionMaxDayId === d.id ? 'selected' : ''}>Al cierre del ${escapeHtml(d.label)}</option>`
-    ).join('');
+    const buildDivisionOptions = () => {
+      if (state.divisionGenderFilter !== 'ALL') {
+        return visibleDivisions
+          .map(
+            (d) =>
+              `<option value="${escapeHtml(d.id)}" ${d.id === division.id ? 'selected' : ''}>${escapeHtml(d.name)} (${plural(d.boxerCount, 'boxeador', 'boxeadores')})</option>`
+          )
+          .join('');
+      }
+      const fem = DATA.DIVISIONS.filter((d) => d.gender === 'Femenil');
+      const varo = DATA.DIVISIONS.filter((d) => d.gender === 'Varonil');
+      const optList = (arr) =>
+        arr
+          .map(
+            (d) =>
+              `<option value="${escapeHtml(d.id)}" ${d.id === division.id ? 'selected' : ''}>${escapeHtml(d.name)} (${plural(d.boxerCount, 'boxeador', 'boxeadores')})</option>`
+          )
+          .join('');
+      return `
+        <optgroup label="Rama Femenil (${fem.length})">${optList(fem)}</optgroup>
+        <optgroup label="Rama Varonil (${varo.length})">${optList(varo)}</optgroup>
+      `;
+    };
 
     const tablesHtml = division.groups
       .map((grp) => renderStandingsTableHtml(`${grp.name} · ${division.divisionTitle}`, divState.groupStandings[grp.id] || []))
@@ -946,14 +1122,26 @@
 
     container.innerHTML = `
       <div class="card">
-        <div class="division-selector-wrap">
-          <div class="division-group-row">
-            <span class="division-group-label">Femenil</span>
-            ${femenilPills}
+        <div class="division-picker-bar">
+          <div class="division-picker-controls">
+            <div class="picker-field">
+              <label for="division-gender-select">Rama</label>
+              <select id="division-gender-select" class="select-input">
+                <option value="ALL" ${state.divisionGenderFilter === 'ALL' ? 'selected' : ''}>Todas (${DATA.DIVISIONS.length})</option>
+                <option value="Femenil" ${state.divisionGenderFilter === 'Femenil' ? 'selected' : ''}>Femenil</option>
+                <option value="Varonil" ${state.divisionGenderFilter === 'Varonil' ? 'selected' : ''}>Varonil</option>
+              </select>
+            </div>
+            <div class="picker-field picker-field-grow">
+              <label for="division-select">División de peso</label>
+              <select id="division-select" class="select-input">
+                ${buildDivisionOptions()}
+              </select>
+            </div>
           </div>
-          <div class="division-group-row">
-            <span class="division-group-label">Varonil</span>
-            ${varonilPills}
+          <div class="division-picker-nav">
+            <button type="button" class="btn btn-sm btn-secondary" ${prevDiv ? `data-select-division="${escapeHtml(prevDiv.id)}"` : 'disabled'}>← Anterior</button>
+            <button type="button" class="btn btn-sm btn-secondary" ${nextDiv ? `data-select-division="${escapeHtml(nextDiv.id)}"` : 'disabled'}>Siguiente →</button>
           </div>
         </div>
 
@@ -976,16 +1164,6 @@
         </div>
       </div>
 
-      <div class="snapshot-bar">
-        <div style="font-size:0.85rem;">
-          <strong>Historial Día a Día:</strong> Elige una fecha para ver cómo iba la tabla al cierre de ese día.
-        </div>
-        <select id="division-maxday-select" class="select-input">
-          <option value="" ${state.divisionMaxDayId === '' ? 'selected' : ''}>Posiciones Actuales (Todo el torneo)</option>
-          ${dayOptionsHtml}
-        </select>
-      </div>
-
       ${tablesHtml}
       ${division.format === 'groups-playoff' ? renderPlayoffBracket(division, divState) : ''}
       ${matricesHtml}
@@ -993,6 +1171,206 @@
         <h3 class="section-title">Calendario Completo de Jornadas</h3>
       </div>
       ${jornadasHtml}
+    `;
+  }
+
+  function renderScheduleView(snapshot) {
+    const DATA = state.tournamentData;
+    const container = document.getElementById('view-horarios');
+    const q = stripAccents(state.scheduleSearch.trim());
+
+    const sessionRank = (s) => {
+      const norm = stripAccents(s);
+      if (norm.includes('12:00')) return 1;
+      if (norm.includes('17:00')) return 2;
+      if (norm.includes('funcion')) return 3;
+      if (norm.includes('semifinal')) return 4;
+      if (norm.includes('final')) return 5;
+      return 10;
+    };
+
+    const allSessionLabels = [];
+    for (const d of snapshot.daySummaries) {
+      for (const b of d.bouts) {
+        const s = b.session || 'Función única';
+        if (!allSessionLabels.includes(s)) allSessionLabels.push(s);
+      }
+    }
+    allSessionLabels.sort((a, b) => sessionRank(a) - sessionRank(b) || a.localeCompare(b));
+    if (state.scheduleSessionFilter !== 'ALL' && !allSessionLabels.includes(state.scheduleSessionFilter)) {
+      state.scheduleSessionFilter = 'ALL';
+    }
+
+    const sessionIcon = (s) => {
+      const norm = stripAccents(s);
+      if (norm.includes('12:00')) return '🕛 Sesión 1 · 12:00 hrs';
+      if (norm.includes('17:00')) return '🕔 Sesión 2 · 17:00 hrs';
+      if (norm.includes('semifinal')) return '🥊 Semifinales';
+      if (norm.includes('final')) return '🏆 Gran Final';
+      return `🥊 ${s}`;
+    };
+
+    const isMonday = (day) => stripAccents(`${day.label} ${day.fullDate}`).includes('lunes');
+
+    let totalMatches = 0;
+    const daysBlocksHtml = snapshot.daySummaries
+      .filter((day) => state.scheduleDayFilter === 'ALL' || day.id === state.scheduleDayFilter)
+      .map((day) => {
+        const matchingBouts = day.bouts.filter((b) => {
+          const sess = b.session || 'Función única';
+          if (state.scheduleSessionFilter !== 'ALL' && sess !== state.scheduleSessionFilter) return false;
+          if (state.scheduleGenderFilter !== 'ALL' && b.gender !== state.scheduleGenderFilter) return false;
+          if (!q) return true;
+          return (
+            stripAccents(b.red || '').includes(q) ||
+            stripAccents(b.blue || '').includes(q) ||
+            stripAccents(b.divisionName || '').includes(q) ||
+            stripAccents(b.divisionShort || '').includes(q)
+          );
+        });
+
+        if (matchingBouts.length === 0) return '';
+        totalMatches += matchingBouts.length;
+
+        const sessionsMap = new Map();
+        for (const b of matchingBouts) {
+          const sess = b.session || 'Función única';
+          if (!sessionsMap.has(sess)) sessionsMap.set(sess, []);
+          sessionsMap.get(sess).push(b);
+        }
+
+        const orderedSessions = Array.from(sessionsMap.keys()).sort((a, b) => sessionRank(a) - sessionRank(b));
+        const dayScheduleHint = isMonday(day)
+          ? 'Lunes: función única'
+          : orderedSessions.some((s) => /12:00|17:00/.test(s))
+          ? 'Dos sesiones: 12:00 hrs y 17:00 hrs'
+          : 'Horario oficial por definir en sesiones (12:00 / 17:00 hrs)';
+
+        const sessionsHtml = orderedSessions
+          .map((sess) => {
+            const list = sessionsMap.get(sess);
+            const rowsHtml = list
+              .map((b) => {
+                const redName = b.red || 'Por definir';
+                const blueName = b.blue || 'Por definir';
+                const redClass = b.winnerSide === 'red' ? 'winner' : b.winnerSide === 'blue' ? 'loser' : '';
+                const blueClass = b.winnerSide === 'blue' ? 'winner' : b.winnerSide === 'red' ? 'loser' : '';
+                const canEdit = state.adminMode && !b.redMeta?.isPlaceholder && !b.blueMeta?.isPlaceholder;
+                const boutLabel = b.phaseLabel ? b.phaseLabel : `Pelea #${b.number}`;
+
+                let statusHtml = `<span class="badge badge-slate">Por pelear</span>`;
+                if (b.isCompleted) {
+                  statusHtml = `
+                    <span class="badge ${b.winnerSide === 'red' ? 'badge-red-corner' : 'badge-blue-corner'}">${b.winnerSide === 'red' ? 'Ganó Roja' : 'Ganó Azul'}</span>
+                    ${b.method ? `<span class="badge badge-green">${escapeHtml(formatShortMethod(b.method))}</span>` : ''}
+                  `;
+                } else if (canEdit) {
+                  statusHtml = `<span class="badge badge-gold">✎ Capturar</span>`;
+                }
+
+                return `
+                  <div class="schedule-bout-row ${canEdit ? 'admin-clickable' : ''}" ${canEdit ? `data-edit-bout="${escapeHtml(b.id)}" data-edit-div="${escapeHtml(b.divisionId)}"` : ''}>
+                    <div class="schedule-meta-col">
+                      <button type="button" class="badge ${b.gender === 'Femenil' ? 'badge-crimson' : 'badge-navy'} schedule-div-btn" data-jump-division="${escapeHtml(b.divisionId)}">${escapeHtml(b.divisionShort)}</button>
+                      <span class="schedule-bout-num">${escapeHtml(boutLabel)}</span>
+                    </div>
+                    <div class="schedule-matchup">
+                      <div class="corner-box red ${redClass}">
+                        <span class="boxer-name ${b.redMeta?.isPlaceholder ? 'placeholder' : ''}">${escapeHtml(redName)}</span>
+                        <span class="state-tag">Roja</span>
+                      </div>
+                      <span class="vs-pill">VS</span>
+                      <div class="corner-box blue ${blueClass}">
+                        <span class="boxer-name ${b.blueMeta?.isPlaceholder ? 'placeholder' : ''}">${escapeHtml(blueName)}</span>
+                        <span class="state-tag">Azul</span>
+                      </div>
+                    </div>
+                    <div class="schedule-status-col">${statusHtml}</div>
+                  </div>
+                `;
+              })
+              .join('');
+
+            return `
+              <div class="schedule-session-block">
+                <div class="schedule-session-head">
+                  <strong>${escapeHtml(sessionIcon(sess))}</strong>
+                  <span class="badge badge-slate">${plural(list.length, 'pelea', 'peleas')}</span>
+                </div>
+                <div class="bout-list">${rowsHtml}</div>
+              </div>
+            `;
+          })
+          .join('');
+
+        return `
+          <div class="bouts-group-card">
+            <div class="bouts-group-head">
+              <div>
+                <h3>${escapeHtml(day.label)} · ${escapeHtml(day.fullDate.replace(/Diciembre/g, 'diciembre'))}</h3>
+                <div style="font-size:0.76rem;opacity:0.86;margin-top:2px;">${escapeHtml(dayScheduleHint)}</div>
+              </div>
+              <span class="badge" style="background:rgba(255,255,255,0.2);color:#fff;">${plural(matchingBouts.length, 'pelea', 'peleas')}</span>
+            </div>
+            ${sessionsHtml}
+          </div>
+        `;
+      })
+      .join('');
+
+    const dayOptionsHtml = snapshot.daySummaries
+      .map(
+        (d) => `<option value="${escapeHtml(d.id)}" ${state.scheduleDayFilter === d.id ? 'selected' : ''}>${escapeHtml(d.label)}</option>`
+      )
+      .join('');
+
+    const sessionOptionsHtml = allSessionLabels
+      .map(
+        (s) => `<option value="${escapeHtml(s)}" ${state.scheduleSessionFilter === s ? 'selected' : ''}>${escapeHtml(s)}</option>`
+      )
+      .join('');
+
+    container.innerHTML = `
+      <div class="card">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Horarios y Programa de Peleas</h2>
+            <p class="section-subtitle">Consulta qué día y a qué hora sube cada boxeador al ring. Dos sesiones diarias (12:00 hrs y 17:00 hrs), excepto el lunes.</p>
+          </div>
+        </div>
+        <div class="filter-bar" style="margin-bottom:0;">
+          <div class="filter-group">
+            <input type="search" id="schedule-search-input" class="text-input" placeholder="Buscar boxeador o categoría..." value="${escapeHtml(state.scheduleSearch)}" />
+            <select id="schedule-day-select" class="select-input">
+              <option value="ALL" ${state.scheduleDayFilter === 'ALL' ? 'selected' : ''}>Todos los días (${snapshot.daySummaries.length})</option>
+              ${dayOptionsHtml}
+            </select>
+            <select id="schedule-session-select" class="select-input">
+              <option value="ALL" ${state.scheduleSessionFilter === 'ALL' ? 'selected' : ''}>Todos los horarios</option>
+              ${sessionOptionsHtml}
+            </select>
+            <select id="schedule-gender-select" class="select-input">
+              <option value="ALL" ${state.scheduleGenderFilter === 'ALL' ? 'selected' : ''}>Todas las ramas</option>
+              <option value="Femenil" ${state.scheduleGenderFilter === 'Femenil' ? 'selected' : ''}>Femenil</option>
+              <option value="Varonil" ${state.scheduleGenderFilter === 'Varonil' ? 'selected' : ''}>Varonil</option>
+            </select>
+            <span class="badge badge-slate">${plural(totalMatches, 'pelea', 'peleas')}</span>
+          </div>
+        </div>
+        <div class="footnote-box">
+          <strong>Sobre los horarios:</strong>
+          <ul class="footnote-list">
+            <li><strong>Sesiones regulares:</strong> 12:00 hrs (Sesión 1) y 17:00 hrs (Sesión 2) todos los días excepto el lunes.</li>
+            <li><strong>Lunes:</strong> Función única sin división de mañana y tarde.</li>
+          </ul>
+        </div>
+      </div>
+
+      ${
+        totalMatches === 0
+          ? `<div class="card"><p style="margin:0;color:var(--text-muted);">No hay peleas que coincidan con esa búsqueda o filtro.</p></div>`
+          : daysBlocksHtml
+      }
     `;
   }
 
@@ -1180,10 +1558,14 @@
 
     if (state.activeView === 'resumen') {
       renderResumenView(snapshot);
-    } else if (state.activeView === 'dia') {
-      renderDayView(snapshot);
+    } else if (state.activeView === 'posiciones') {
+      renderPosicionesView(snapshot);
     } else if (state.activeView === 'categorias') {
       renderDivisionView();
+    } else if (state.activeView === 'dia') {
+      renderDayView(snapshot);
+    } else if (state.activeView === 'horarios') {
+      renderScheduleView(snapshot);
     } else if (state.activeView === 'atletas') {
       renderAthletesView(snapshot);
     }
@@ -1418,9 +1800,17 @@
         return;
       }
 
-      if (e.target.id === 'close-kpi-detail-btn') {
+      if (e.target.closest('[data-close-kpi-detail]') || e.target.id === 'close-kpi-detail-btn') {
         state.selectedKpi = null;
         render();
+        return;
+      }
+
+      const jumpDiv = e.target.closest('[data-jump-division]');
+      if (jumpDiv) {
+        state.selectedDivisionId = jumpDiv.dataset.jumpDivision;
+        state.divisionGenderFilter = 'ALL';
+        switchView('categorias');
         return;
       }
 
@@ -1434,14 +1824,6 @@
       if (jumpDay) {
         state.selectedDayId = jumpDay.dataset.jumpDay;
         switchView('dia');
-        return;
-      }
-
-      const jumpDiv = e.target.closest('[data-jump-division]');
-      if (jumpDiv) {
-        state.selectedDivisionId = jumpDiv.dataset.jumpDivision;
-        state.divisionMaxDayId = jumpDiv.dataset.jumpMaxday || '';
-        switchView('categorias');
         return;
       }
 
@@ -1481,8 +1863,23 @@
       } else if (e.target.id === 'day-status-filter') {
         state.dayFilterStatus = e.target.value;
         render();
-      } else if (e.target.id === 'division-maxday-select') {
-        state.divisionMaxDayId = e.target.value;
+      } else if (e.target.id === 'division-gender-select') {
+        state.divisionGenderFilter = e.target.value;
+        render();
+      } else if (e.target.id === 'division-select') {
+        state.selectedDivisionId = e.target.value;
+        render();
+      } else if (e.target.id === 'posiciones-gender-select') {
+        state.posicionesGenderFilter = e.target.value;
+        render();
+      } else if (e.target.id === 'schedule-day-select') {
+        state.scheduleDayFilter = e.target.value;
+        render();
+      } else if (e.target.id === 'schedule-session-select') {
+        state.scheduleSessionFilter = e.target.value;
+        render();
+      } else if (e.target.id === 'schedule-gender-select') {
+        state.scheduleGenderFilter = e.target.value;
         render();
       } else if (e.target.id === 'athlete-gender-select') {
         state.athleteGenderFilter = e.target.value;
@@ -1495,11 +1892,14 @@
     });
 
     document.querySelector('.main-content').addEventListener('input', (e) => {
-      if (e.target.id === 'athlete-search-input') {
+      if (e.target.id === 'athlete-search-input' || e.target.id === 'posiciones-search-input' || e.target.id === 'schedule-search-input') {
+        const inputId = e.target.id;
         const cursorPos = e.target.selectionStart;
-        state.athleteSearch = e.target.value;
+        if (inputId === 'athlete-search-input') state.athleteSearch = e.target.value;
+        else if (inputId === 'posiciones-search-input') state.posicionesSearch = e.target.value;
+        else if (inputId === 'schedule-search-input') state.scheduleSearch = e.target.value;
         render();
-        const fresh = document.getElementById('athlete-search-input');
+        const fresh = document.getElementById(inputId);
         if (fresh) {
           fresh.focus();
           fresh.setSelectionRange(cursorPos, cursorPos);

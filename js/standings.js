@@ -1,7 +1,7 @@
 (function (global) {
   'use strict';
 
-  const STOPPAGE_METHODS = new Set(['KO', 'TKO', 'RSC', 'ABD', 'DQ']);
+  const STOPPAGE_METHODS = new Set(['KO', 'TKO', 'RSC', 'RSC-I', 'ABD', 'DQ']);
   const CARD_DIFF_BY_METHOD = {
     'DU (5-0)': 5,
     'DD (4-1)': 3,
@@ -31,6 +31,7 @@
       woWins: 0,
       cardDiff: 0,
       sanctions: 0,
+      methodCounts: {},
       rank: 1,
       tied: false
     };
@@ -132,6 +133,10 @@
 
       loserStats.losses += 1;
       loserStats.played += 1;
+
+      if (method) {
+        winnerStats.methodCounts[method] = (winnerStats.methodCounts[method] || 0) + 1;
+      }
 
       if (STOPPAGE_METHODS.has(method)) {
         winnerStats.stoppages += 1;
