@@ -1,7 +1,7 @@
 (function (global) {
   'use strict';
 
-  const STOPPAGE_METHODS = new Set(['KO', 'TKO', 'RSC', 'RSC-I', 'ABD', 'DQ']);
+  const STOPPAGE_METHODS = new Set(['KO', 'TKO', 'RSC', 'ABD', 'DQ']);
   const CARD_DIFF_BY_METHOD = {
     'DU (5-0)': 5,
     'DD (4-1)': 3,

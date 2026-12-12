@@ -6,7 +6,7 @@
     "venue": "Centro Deportivo Olímpico Mexicano (CDOM)",
     "organization": "FEDERACIÓN MEXICANA DE BOXEO, A.C.",
     "scoringSummary": "Programación Oficial Definitiva (Pesaje Viernes 11 Dic: 68 Boxeadores · 130 Combates) · Victoria = 3 pts | Derrota = 0 pts",
-    "tiebreakerRule": "Desempate Oficial FMB / World Boxing: 1.º Resultado directo · 2.º Victorias por detención (KO/RSC/RSC-I/ABD/DQ/TKO; W.O. no cuenta) · 3.º Decisión unánime (5-0) · 4.º Decisión dividida (4-1 sobre 3-2) · 5.º Diferencial acumulado de tarjetas · 6.º Menor número de sanciones · 7.º Resolución Dirección Técnica FMB.",
+    "tiebreakerRule": "Desempate Oficial FMB / World Boxing: 1.º Resultado directo · 2.º Victorias por detención (KO/RSC/ABD/DQ/TKO; W.O. no cuenta) · 3.º Decisión unánime (5-0) · 4.º Decisión dividida (4-1 sobre 3-2) · 5.º Diferencial acumulado de tarjetas · 6.º Menor número de sanciones · 7.º Resolución Dirección Técnica FMB.",
     "totals": {
       "divisions": 14,
       "boxers": 68,
@@ -101,12 +101,6 @@
     {
       "code": "RSC",
       "label": "RSC · Réferi Suspende Combate",
-      "category": "stoppage",
-      "cardDiff": 0
-    },
-    {
-      "code": "RSC-I",
-      "label": "RSC-I · Réferi Suspende por Lesión",
       "category": "stoppage",
       "cardDiff": 0
     },

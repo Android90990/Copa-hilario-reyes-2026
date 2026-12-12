@@ -234,7 +234,7 @@
 
   function renderDecisionTagsHtml(row, options = {}) {
     const counts = row.methodCounts || {};
-    const order = ['KO', 'RSC', 'RSC-I', 'ABD', 'DQ', 'TKO', 'DU (5-0)', 'DD (4-1)', 'DD (3-2)', 'W.O.'];
+    const order = ['KO', 'RSC', 'ABD', 'DQ', 'TKO', 'DU (5-0)', 'DD (4-1)', 'DD (3-2)', 'W.O.'];
     const seen = new Set();
     const entries = [];
 
@@ -939,7 +939,7 @@
           <ul class="footnote-list">
             <li><strong>Puntos:</strong> 3 puntos por cada pelea ganada · 0 puntos si pierde.</li>
             <li><strong>* (Asterisco):</strong> Significa que esos boxeadores están empatados exactamente en el mismo lugar.</li>
-            <li><strong>Si empatan en puntos, se desempata así:</strong> 1.º Quien ganó la pelea entre ambos · 2.º Más peleas por detención (KO / RSC / RSC-I / ABD / DQ / TKO; W.O. no cuenta) · 3.º Más decisiones unánimes (DU 5-0) · 4.º Más DD 4-1 sobre DD 3-2 · 5.º Mejor diferencia de tarjetas.</li>
+            <li><strong>Si empatan en puntos, se desempata así:</strong> 1.º Quien ganó la pelea entre ambos · 2.º Más peleas por detención (KO / RSC / ABD / DQ / TKO; W.O. no cuenta) · 3.º Más decisiones unánimes (DU 5-0) · 4.º Más DD 4-1 sobre DD 3-2 · 5.º Mejor diferencia de tarjetas.</li>
           </ul>
         </div>
       </div>
@@ -1452,19 +1452,20 @@
             .map((b) => {
               const isRed = b.red === a.name;
               const opp = isRed ? b.blue : b.red;
-              let statusText = `Pelea: ${b.dayLabel}`;
+              const sessionShort = b.session ? ` · ${b.session}` : '';
+              let statusBadge = `<span class="badge badge-slate">${escapeHtml(b.dayLabel)}${escapeHtml(sessionShort)}</span>`;
               if (b.isCompleted) {
                 const won = b.winnerName === a.name;
-                const methodSuffix = b.method ? ` (${b.method})` : '';
-                statusText = won ? `✔ Ganó${methodSuffix}` : `✖ Perdió${methodSuffix}`;
+                const methodSuffix = b.method ? ` · ${formatShortMethod(b.method)}` : '';
+                statusBadge = `<span class="badge ${won ? 'badge-green' : 'badge-slate'}">${won ? 'Ganó' : 'Perdió'}${escapeHtml(methodSuffix)}</span>`;
               }
               return `
                 <li>
-                  <span>
+                  <span class="athlete-bout-opp">
                     <span class="badge ${isRed ? 'badge-red-corner' : 'badge-blue-corner'}">${isRed ? 'Roja' : 'Azul'}</span>
-                    vs ${escapeHtml(opp)}
+                    <span class="athlete-opp-name">vs ${escapeHtml(opp)}</span>
                   </span>
-                  <span style="font-weight:700;white-space:nowrap;">${escapeHtml(statusText)}</span>
+                  ${statusBadge}
                 </li>
               `;
             })
@@ -1473,16 +1474,14 @@
           return `
             <div class="athlete-card">
               <div class="athlete-card-head">
-                <div>
-                  <strong style="font-size:0.95rem;">${escapeHtml(a.name)}</strong>
-                  <div style="font-size:0.78rem;color:var(--text-muted);margin-top:2px;">
-                    ${plural(a.wins, 'ganada', 'ganadas')} · ${plural(a.losses, 'perdida', 'perdidas')} · ${plural(a.played, 'jugada', 'jugadas')}
+                <div class="pos-row-left">
+                  <span class="rank-chip ${rankClass}">${a.rank}${a.tied ? '*' : ''}</span>
+                  <div class="pos-row-info">
+                    <strong class="athlete-name">${escapeHtml(a.name)}</strong>
+                    <span class="pos-row-sub">${a.wins}G-${a.losses}P · ${plural(a.played, 'pelea', 'peleas')}</span>
                   </div>
                 </div>
-                <div style="text-align:right;">
-                  <span class="rank-chip ${rankClass}">${a.rank}°${a.tied ? '*' : ''}</span>
-                  <div style="font-size:0.82rem;font-weight:800;color:var(--navy);margin-top:4px;">${a.points} pts</div>
-                </div>
+                <span class="badge badge-slate">${a.points} pts</span>
               </div>
               <ul class="athlete-bouts-mini">${boutsHtml}</ul>
             </div>
@@ -1494,13 +1493,13 @@
       return {
         count: filteredBoxers.length,
         html: `
-          <div class="boxer-division-group">
-            <div class="boxer-division-header">
+          <div class="bouts-group-card">
+            <div class="bouts-group-head ${div.gender === 'Femenil' ? 'crimson' : ''}">
               <div>
-                <strong style="font-size:1rem;color:var(--navy);">${escapeHtml(groupTitle)}</strong>
-                <span style="font-size:0.82rem;color:var(--text-muted);margin-left:8px;">${escapeHtml(div.system)} · ${plural(filteredBoxers.length, 'boxeador', 'boxeadores')}</span>
+                <h3>${escapeHtml(groupTitle)}</h3>
+                <div style="font-size:0.76rem;opacity:0.86;margin-top:2px;">${escapeHtml(div.system)} · ${plural(filteredBoxers.length, 'boxeador', 'boxeadores')}</div>
               </div>
-              <button type="button" class="btn btn-sm btn-secondary" data-jump-division="${escapeHtml(div.id)}">Ver tabla de posiciones →</button>
+              <button type="button" class="btn btn-sm btn-outline-light" data-jump-division="${escapeHtml(div.id)}">Ver tabla →</button>
             </div>
             <div class="athlete-grid">${cardsHtml}</div>
           </div>
@@ -1530,11 +1529,13 @@
         if (ramaCount === 0) return '';
         totalShown += ramaCount;
         return `
-          <div class="boxer-rama-heading ${rama === 'Femenil' ? 'femenil' : ''}">
-            <span>Rama ${escapeHtml(rama)}</span>
-            <span class="badge" style="background:rgba(255,255,255,0.2);color:#fff;">${plural(ramaCount, 'boxeador', 'boxeadores')}</span>
+          <div class="rama-section-block">
+            <div class="rama-section-head">
+              <h3>Rama ${escapeHtml(rama)}</h3>
+              <span class="badge ${rama === 'Femenil' ? 'badge-crimson' : 'badge-navy'}">${plural(ramaCount, 'boxeador', 'boxeadores')}</span>
+            </div>
+            ${blocks.join('')}
           </div>
-          ${blocks.join('')}
         `;
       })
       .join('');

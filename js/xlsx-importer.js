@@ -152,7 +152,7 @@
     const m = normalizeText(rawMethod);
     if (!m) return '';
     if (m === 'WO' || m === 'W.O' || m === 'W.O.') return 'W.O.';
-    if (m === 'RSC-I' || m === 'RSCI' || m === 'RSC I' || m === 'RSC-INJURY') return 'RSC-I';
+    if (m === 'RSC-I' || m === 'RSCI' || m === 'RSC I' || m === 'RSC-INJURY') return 'RSC';
     if (m.includes('5-0') || m === 'DU' || m === 'WP 5-0') return 'DU (5-0)';
     if (m.includes('4-1')) return 'DD (4-1)';
     if (m.includes('3-2')) return 'DD (3-2)';
