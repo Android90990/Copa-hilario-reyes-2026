@@ -1633,48 +1633,92 @@ button.kpi-card.selected {
   color: #94a3b8;
 }
 
-/* Athlete cards */
+/* Athlete cards (harmonized with Posiciones & Día a Día) */
+.rama-section-block {
+  margin-top: 18px;
+}
+
+.rama-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding-bottom: 6px;
+  border-bottom: 2px solid var(--border);
+}
+
+.rama-section-head h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--navy);
+}
+
 .athlete-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 12px;
+  padding: 14px;
+  background: #f8fafc;
 }
 
 .athlete-card {
   background: var(--surface);
   border: 1px solid var(--border-soft);
   border-radius: var(--radius-sm);
-  padding: 14px;
-  box-shadow: var(--shadow);
+  padding: 12px 14px;
 }
 
 .athlete-card-head {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: center;
   gap: 8px;
   border-bottom: 1px solid var(--border-soft);
   padding-bottom: 8px;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
+}
+
+.athlete-name {
+  font-size: 0.9rem;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .athlete-bouts-mini {
   list-style: none;
   margin: 0;
   padding: 0;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
 }
 
 .athlete-bouts-mini li {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   gap: 8px;
-  padding: 4px 0;
+  padding: 5px 0;
   border-bottom: 1px dashed var(--border-soft);
 }
 
 .athlete-bouts-mini li:last-child {
   border-bottom: none;
+}
+
+.athlete-bout-opp {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.athlete-opp-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Responsive */

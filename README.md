@@ -1,22 +1,26 @@
 # Copa Nacional de Boxeo Hilario Reyes 2026 — Sitio Web Oficial
 
-Página web interactiva para consultar **día a día** los combates, resultados y tablas de posiciones de las **14 divisiones** (72 boxeadores, 139 peleas, del 12 al 17 de diciembre de 2026) conforme al **Sistema Oficial de Puntuación y Criterios de Desempate Anexo I FMB**.
+Página web interactiva para consultar **día a día** los combates, resultados y tablas de posiciones de las **14 divisiones** (**68 boxeadores**, **130 combates**, del sábado 12 al jueves 17 de diciembre de 2026 en el Centro Deportivo Olímpico Mexicano) conforme al **Sistema Oficial de Puntuación y Criterios de Desempate Anexo I FMB**.
 
 ## Qué incluye
-- **Resumen General**: Avance global del torneo, calendario de los 6 días de competencia, líderes actuales de las 14 divisiones y resumen por estado.
-- **Vista Día a Día**: Consulta las peleas de cada jornada (Sábado 12 a Jueves 17), filtra por rama (Femenil/Varonil), sesión (12:00 / 17:00 hrs) o estado, y revisa **cómo iban quedando las tablas al cierre de ese día**.
-- **Categorías (14 Divisiones)**: Tablas oficiales con puntos, desempates Anexo I (Resultado directo, Detenciones KO/TKO/RSC/ABD/DQ, DU 5-0, DD 4-1, DD 3-2, Dif. Tarjetas), matriz Round Robin, llave de Semifinales/Final en 60 kg y 70 kg, e historial por jornada.
-- **Boxeadores y Estados**: Buscador rápido por atleta, categoría o delegación estatal.
-- **Modo Organizador**: Captura resultados directamente haciendo clic en cada pelea, o importa tu archivo Excel (`.xlsx`) actualizado.
+- **Resumen**: Avance global del torneo, tarjetas KPI con detalle desplegable, calendario de los 6 días de competencia y guía rápida del reglamento.
+- **Posiciones**: Tablas resumidas por rama (Femenil y Varonil) y división, con buscador por categoría o boxeador.
+- **Categorías (14 Divisiones)**: Selector de división con tabla oficial de posiciones (puntos y desempates: resultado directo, detenciones `KO/TKO/RSC/ABD/DQ`, `DU 5-0`, `DD 4-1`, `DD 3-2`, diferencial de tarjetas), tabla de cruces Round Robin, llave de Semifinales/Final en **70 kg Varonil** (única categoría en grupos) y calendario completo de jornadas.
+- **Día a Día**: Combates por jornada en el orden oficial del ring (Sábado 12: Varonil primero y Femenil después; Domingo 13 a Jueves 17: Femenil primero y Varonil después), con filtros por rama, sesión y estado, además de la vista de cómo quedaron las tablas al cierre de ese día.
+- **Horarios**: Programa completo por día y sesión (`12:00 hrs` y `17:00 hrs`; Domingo 13 en función única `15:00 hrs`) con buscador por boxeador o categoría.
+- **Boxeadores**: Directorio agrupado por rama y división de peso con récord y combates programados de cada participante.
+- **Modo Organizador (oculto al público)**: Accesible únicamente agregando `?admin=1` a la URL para capturar resultados pelea por pelea o importar el archivo Excel (`.xlsx`) actualizado.
 
-## Cómo actualizar los resultados día a día para que todo el público los vea
-1. Abre la página y haz clic en **⚙ Modo Organizador** (arriba a la derecha).
+## Cómo actualizar los resultados día a día para el público
+1. Abre la página con `?admin=1` al final de la URL y haz clic en **⚙ Modo Organizador**.
 2. Registra los resultados de dos maneras:
-   - **En la página**: Haz clic en cualquier pelea, elige el ganador (Esquina Roja o Azul) y la vía/decisión (`DU (5-0)`, `DD (4-1)`, `DD (3-2)`, `KO`, `TKO`, `RSC`, `ABD`, `DQ` o `W.O.`).
-   - **Desde tu Excel**: Haz clic en **📥 Importar Excel (.xlsx)** y selecciona tu libro de Excel definitivo o actualizado; la página lee automáticamente `Resumen_General` y todas las pestañas de categorías (`W51` a `90+`), actualizando boxeadores, fechas, jornadas y resultados ya capturados.
-3. Para publicar los cambios a todos los visitantes (si hospedas la página en GitHub Pages, Netlify, Vercel o tu servidor):
-   - Haz clic en **💾 Exportar results.json** (incluye los resultados y, si importaste un Excel nuevo, también la estructura actualizada del torneo).
-   - Reemplaza el archivo `data/results.json` en tu repositorio/servidor con el archivo descargado.
+   - **En la página**: Haz clic en cualquier pelea, elige al ganador (Esquina Roja o Azul) y la vía/decisión oficial (`DU (5-0)`, `DD (4-1)`, `DD (3-2)`, `KO`, `RSC`, `ABD`, `DQ`, `TKO` o `W.O.`).
+   - **Desde tu Excel**: Haz clic en **📥 Importar Excel (.xlsx)** y selecciona tu libro maestro actualizado; la página lee `Resumen_General` y todas las pestañas de categorías (`W51` a `90+`).
+3. Para publicar los cambios en GitHub Pages:
+   - Haz clic en **💾 Exportar results.json**.
+   - Reemplaza el archivo `data/results.json` en tu repositorio con el archivo descargado.
 
 ## Cómo probarlo localmente
-Puedes abrir `index.html` directamente en tu navegador, o servir la carpeta con cualquier servidor estático (por ejemplo `npx serve .`).
+Puedes servir la carpeta con Node (`node server.mjs`) o cualquier servidor estático (por ejemplo `npx serve .`), y ejecutar las pruebas automatizadas con:
+- `node tests/verify-engine.mjs`
+- `node tests/verify-ui.mjs`
