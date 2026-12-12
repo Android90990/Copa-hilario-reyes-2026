@@ -244,101 +244,146 @@ function parseHtmlInto(html, rootEl, doc) {
   }
 }
 
-const doc = {
-  listeners: new Map(),
-  body: null,
-  createElement(tag) {
-    return new FakeElement(tag, this);
-  },
-  addEventListener(type, fn) {
-    if (!this.listeners.has(type)) this.listeners.set(type, []);
-    this.listeners.get(type).push(fn);
-  },
-  getElementById(id) {
-    return this.body.querySelector(`#${id}`);
-  },
-  querySelector(sel) {
-    return this.body.querySelector(sel);
-  },
-  querySelectorAll(sel) {
-    return this.body.querySelectorAll(sel);
+const runScenario = async (searchStr) => {
+  const doc = {
+    listeners: new Map(),
+    body: null,
+    createElement(tag) {
+      return new FakeElement(tag, this);
+    },
+    addEventListener(type, fn) {
+      if (!this.listeners.has(type)) this.listeners.set(type, []);
+      this.listeners.get(type).push(fn);
+    },
+    getElementById(id) {
+      return this.body.querySelector(`#${id}`);
+    },
+    querySelector(sel) {
+      return this.body.querySelector(sel);
+    },
+    querySelectorAll(sel) {
+      return this.body.querySelectorAll(sel);
+    }
+  };
+  doc.body = new FakeElement('body', doc);
+
+  const htmlText = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const bodyMatch = /<body>([\s\S]*)<\/body>/i.exec(htmlText);
+  parseHtmlInto(bodyMatch[1], doc.body, doc);
+
+  const storageMap = new Map();
+  const sandbox = {
+    window: null,
+    document: doc,
+    URLSearchParams,
+    localStorage: {
+      getItem: (k) => storageMap.get(k) ?? null,
+      setItem: (k, v) => storageMap.set(k, String(v))
+    },
+    URL: {
+      createObjectURL: () => 'blob:mock',
+      revokeObjectURL: () => {}
+    },
+    Blob: class FakeBlob {},
+    FormData: class FakeFormData {
+      constructor(form) {
+        this.form = form;
+      }
+      get(name) {
+        const inputs = this.form.querySelectorAll('input');
+        const radio = inputs.find((i) => i.attrs.name === name && i.checked);
+        if (radio) return radio.value;
+        const sel = this.form.querySelectorAll('select').find((s) => s.attrs.name === name);
+        return sel ? sel.value : null;
+      }
+    },
+    setTimeout: (fn) => 0,
+    console
+  };
+  sandbox.window = sandbox;
+  sandbox.window.location = { protocol: 'file:', search: searchStr };
+  sandbox.window.confirm = () => true;
+
+  vm.createContext(sandbox);
+  for (const scriptRel of ['js/tournament-data.js', 'js/standings.js', 'js/xlsx-importer.js', 'js/app.js']) {
+    const code = fs.readFileSync(path.join(root, scriptRel), 'utf8');
+    vm.runInContext(code, sandbox, { filename: scriptRel });
   }
+
+  for (const fn of doc.listeners.get('DOMContentLoaded') || []) {
+    await fn();
+  }
+  return doc;
 };
-doc.body = new FakeElement('body', doc);
 
-const htmlText = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-const bodyMatch = /<body>([\s\S]*)<\/body>/i.exec(htmlText);
-parseHtmlInto(bodyMatch[1], doc.body, doc);
+// Public View Check: Modo Organizador completely hidden when no ?admin=1 & FMB ANEXO I badge removed
+const publicDoc = await runScenario('');
+assert.equal(publicDoc.querySelector('.brand-badge'), null, 'FMB ANEXO I badge must be removed from header');
+assert.equal(publicDoc.querySelectorAll('.nav-tab').length, 6, 'Expected 6 navigation tabs');
+assert.equal(publicDoc.getElementById('toggle-admin-btn').classList.contains('hidden'), true, 'Public page must hide Modo Organizador button');
+assert.equal(publicDoc.getElementById('admin-toolbar').classList.contains('hidden'), true, 'Public page must hide admin toolbar');
+publicDoc.getElementById('toggle-admin-btn').click();
+assert.equal(publicDoc.getElementById('admin-toolbar').classList.contains('hidden'), true, 'Public page must not activate admin toolbar');
 
-const storageMap = new Map();
-const sandbox = {
-  window: null,
-  document: doc,
-  localStorage: {
-    getItem: (k) => storageMap.get(k) ?? null,
-    setItem: (k, v) => storageMap.set(k, String(v))
-  },
-  URL: {
-    createObjectURL: () => 'blob:mock',
-    revokeObjectURL: () => {}
-  },
-  Blob: class FakeBlob {},
-  FormData: class FakeFormData {
-    constructor(form) {
-      this.form = form;
-    }
-    get(name) {
-      const inputs = this.form.querySelectorAll('input');
-      const radio = inputs.find((i) => i.attrs.name === name && i.checked);
-      if (radio) return radio.value;
-      const sel = this.form.querySelectorAll('select').find((s) => s.attrs.name === name);
-      return sel ? sel.value : null;
-    }
-  },
-  setTimeout: (fn) => 0,
-  console
-};
-sandbox.window = sandbox;
-sandbox.window.location = { protocol: 'file:' };
-sandbox.window.confirm = () => true;
+// Organizer Mode Check (?admin=1) for full interactive suite
+const doc = await runScenario('?admin=1');
+assert.equal(doc.getElementById('toggle-admin-btn').classList.contains('hidden'), false, 'Organizer mode (?admin=1) should expose Modo Organizador');
 
-vm.createContext(sandbox);
-for (const scriptRel of ['js/tournament-data.js', 'js/standings.js', 'js/xlsx-importer.js', 'js/app.js']) {
-  const code = fs.readFileSync(path.join(root, scriptRel), 'utf8');
-  vm.runInContext(code, sandbox, { filename: scriptRel });
-}
+// Check 1: Initial Resumen (clean, no standings grid inline) & clickable KPI cards (both inline mobile & desktop panel)
+assert.equal(doc.getElementById('header-progress-text').textContent, '0 / 130 combates');
+const resumenText = doc.getElementById('view-resumen').textContent;
+assert.ok(resumenText.includes('Calendario Día a Día'));
+assert.ok(resumenText.includes('¿Cómo funciona el torneo?'));
+assert.ok(resumenText.includes('Grupos y Finales (70 kg)'), 'Only 70 kg should be listed as Groups+Playoff');
+assert.ok(resumenText.includes('domingo 13'), 'Sunday single session must be noted in Resumen');
+assert.equal(doc.getElementById('view-resumen').querySelector('.division-summary-grid'), null, 'Standings cards must be moved out of Resumen');
 
-// Boot DOMContentLoaded
-for (const fn of doc.listeners.get('DOMContentLoaded') || []) {
-  await fn();
-}
-
-// Check 1: Initial Resumen General & clickable KPI cards
-assert.equal(doc.getElementById('header-progress-text').textContent, '0 / 139 combates');
-assert.ok(doc.getElementById('view-resumen').textContent.includes('Calendario Día a Día'));
-assert.ok(doc.getElementById('view-resumen').textContent.includes('¿Cómo se leen las posiciones?'));
-
-// Click KPI card -> opens clean detail panel
+// Click KPI card -> opens both inline mobile accordion and desktop detail panel
 doc.querySelector('[data-select-kpi="progress"]').click();
 assert.ok(doc.getElementById('kpi-detail-panel'));
+assert.ok(doc.querySelector('.kpi-detail-inline'), 'Expected inline KPI detail directly inside kpi-slot for mobile');
 assert.ok(doc.getElementById('kpi-detail-panel').textContent.includes('Detalle de Avance del Torneo'));
+assert.ok(doc.querySelector('[data-select-kpi="progress"]').textContent.includes('Ocultar'));
 doc.getElementById('close-kpi-detail-btn').click();
 assert.equal(doc.getElementById('kpi-detail-panel'), null);
+assert.equal(doc.querySelector('.kpi-detail-inline'), null);
 
-// Check 2: Toggle Admin & Simular Días 1-2
+// Check 2: Toggle Admin & Simular Días 1-2 (31 + 14 = 45 bouts)
 doc.getElementById('toggle-admin-btn').click();
 assert.equal(doc.getElementById('admin-toolbar').classList.contains('hidden'), false);
 doc.getElementById('load-demo-btn').click();
-assert.equal(doc.getElementById('header-progress-text').textContent, '53 / 139 combates');
+assert.equal(doc.getElementById('header-progress-text').textContent, '45 / 130 combates');
 
-// Check 3: Día a Día view & snapshot panel + filters
+// Check 3: Posiciones tab
+doc.querySelector('[data-view="posiciones"]').click();
+const posText = doc.getElementById('view-posiciones').textContent;
+assert.ok(posText.includes('Tabla de Posiciones'));
+assert.ok(posText.includes('Rama Femenil'));
+assert.ok(posText.includes('Rama Varonil'));
+assert.ok(posText.includes('¿Cómo se leen las posiciones?'));
+assert.ok(posText.includes('Grupos y Finales (70 kg)'));
+const posSearch = doc.getElementById('posiciones-search-input');
+posSearch.value = 'PATINO';
+posSearch.dispatchEvent({ type: 'input', target: posSearch });
+assert.ok(doc.getElementById('view-posiciones').textContent.includes('W51 kg Femenil Mosca'));
+posSearch.value = '';
+posSearch.dispatchEvent({ type: 'input', target: posSearch });
+
+// Check 4: Día a Día view ordering (Day 1: Men -> Women; Day 2: 15:00 hrs Women -> Men) & snapshot panel + filters
 doc.querySelector('[data-view="dia"]').click();
-const dayViewText = doc.getElementById('view-dia').textContent;
-assert.ok(dayViewText.includes('Así van quedando al cierre del Día 1 · Sábado 12 Dic'));
-assert.ok(dayViewText.includes('33 de 33 peleas'));
-assert.ok(dayViewText.includes('33 de 33 peleas registradas'));
+const day1Text = doc.getElementById('view-dia').textContent;
+assert.ok(day1Text.includes('Así van quedando al cierre del Día 1 · Sábado 12 Dic'));
+assert.ok(day1Text.includes('31 de 31 peleas'));
+assert.ok(day1Text.includes('31 de 31 peleas registradas'));
+const day1GroupHeads = doc.getElementById('view-dia').querySelectorAll('.bouts-group-head').map((el) => el.textContent);
+const idx60 = day1GroupHeads.findIndex((t) => t.includes('60 kg Ligero'));
+const idxW51 = day1GroupHeads.findIndex((t) => t.includes('W51 kg Femenil Mosca'));
+const idx55 = day1GroupHeads.findIndex((t) => t.includes('55 kg Gallo'));
+const idxW54 = day1GroupHeads.findIndex((t) => t.includes('W54 kg Femenil Gallo'));
+assert.ok(idx60 !== -1 && idxW51 !== -1 && idx60 < idxW51, 'Day 1 Session 12:00 must show Varonil (60 kg) before Femenil (W51 kg)');
+assert.ok(idx55 !== -1 && idxW54 !== -1 && idx55 < idxW54, 'Day 1 Session 17:00 must show Varonil (55 kg) before Femenil (W54 kg)');
 
-// Switch to Día 2 after selecting a Day 1-only session filter -> session filter resets to ALL and hides Day-1-only hours
+// Switch to Día 2 after selecting a Day 1-only session filter -> resets to ALL, shows 15:00 hrs, Femenil before Varonil
 const sessSel = doc.getElementById('day-session-filter');
 sessSel.value = '12:00 hrs';
 sessSel.dispatchEvent({ type: 'change', target: sessSel });
@@ -346,6 +391,11 @@ doc.querySelector('[data-select-day="2026-12-13"]').click();
 assert.ok(doc.getElementById('view-dia').textContent.includes('Día 2 · Domingo 13 Dic'));
 assert.equal(doc.getElementById('day-session-filter').value, 'ALL');
 assert.ok(!doc.getElementById('day-session-filter').textContent.includes('12:00 hrs'));
+assert.ok(doc.getElementById('day-session-filter').textContent.includes('15:00 hrs'));
+const day2GroupHeads = doc.getElementById('view-dia').querySelectorAll('.bouts-group-head').map((el) => el.textContent);
+const idxW57_d2 = day2GroupHeads.findIndex((t) => t.includes('W57 kg Femenil Pluma'));
+const idx55_d2 = day2GroupHeads.findIndex((t) => t.includes('55 kg Gallo'));
+assert.ok(idxW57_d2 !== -1 && idx55_d2 !== -1 && idxW57_d2 < idx55_d2, 'Day 2 must show Femenil (W57 kg) before Varonil (55 kg)');
 
 // Filter by Femenil
 const genderSel = doc.getElementById('day-gender-filter');
@@ -355,45 +405,76 @@ assert.ok(!doc.getElementById('view-dia').textContent.includes('55 kg Gallo'));
 genderSel.value = 'ALL';
 genderSel.dispatchEvent({ type: 'change', target: genderSel });
 
-// Check 4: Categorías (W51 & 60 kg + Historial Día a Día)
+// Check 5: Categorías (selector dropdown, 60 kg is Round Robin, 70 kg is Groups+Playoff)
 doc.querySelector('[data-view="categorias"]').click();
-assert.ok(doc.getElementById('view-categorias').textContent.includes('FEMENIL MOSCA (W51 KG)'));
+assert.equal(doc.getElementById('division-maxday-select'), null, 'Historial Día a Día must be removed from Categorías');
+assert.ok(doc.getElementById('division-select'), 'Expected division dropdown selector');
+assert.ok(doc.getElementById('view-categorias').textContent.includes('W51 KG'));
+assert.ok(doc.getElementById('view-categorias').textContent.includes('DESEMPATE (WORLD BOXING)'));
 assert.ok(doc.getElementById('view-categorias').textContent.includes('Tabla de Cruces (Todos contra Todos)'));
+assert.ok(doc.querySelector('.matrix-sticky-col'), 'Expected sticky boxer column in upgraded matrix');
+assert.ok(doc.querySelector('.matrix-chip'), 'Expected styled pills in upgraded matrix');
 
-doc.querySelector('[data-select-division="60"]').click();
+const divSel = doc.getElementById('division-select');
+divSel.value = '60';
+divSel.dispatchEvent({ type: 'change', target: divSel });
 const div60Text = doc.getElementById('view-categorias').textContent;
-assert.ok(div60Text.includes('Grupo A · LIGERO (60 KG)'));
-assert.ok(div60Text.includes('Grupo B · LIGERO (60 KG)'));
-assert.ok(div60Text.includes('Fase Final · Semifinales y Gran Final'));
+assert.ok(div60Text.includes('Tabla de Cruces (Todos contra Todos)'), '60 kg must be Round Robin');
+assert.equal(doc.getElementById('view-categorias').querySelector('.playoff-grid'), null, '60 kg must not have playoff bracket');
 
-// Historial Día a Día -> Día 1
-const maxDaySel = doc.getElementById('division-maxday-select');
-maxDaySel.value = '2026-12-12';
-maxDaySel.dispatchEvent({ type: 'change', target: maxDaySel });
-assert.ok(doc.getElementById('view-categorias').textContent.includes('4 / 15 completados'));
-maxDaySel.value = '';
-maxDaySel.dispatchEvent({ type: 'change', target: maxDaySel });
-assert.ok(doc.getElementById('view-categorias').textContent.includes('8 / 15 completados'));
+const divSel70 = doc.getElementById('division-select');
+divSel70.value = '70';
+divSel70.dispatchEvent({ type: 'change', target: divSel70 });
+const div70Text = doc.getElementById('view-categorias').textContent;
+assert.ok(div70Text.includes('Grupo A · MEDIO LIGERO'));
+assert.ok(div70Text.includes('Grupo B · MEDIO LIGERO'));
+assert.ok(div70Text.includes('Fase Final · Semifinales y Gran Final'));
+assert.ok(div70Text.includes('Calendario Completo de Jornadas'));
 
-// Check 5: Edit bout via modal on W51-3 (Día 3)
-doc.querySelector('[data-select-division="W51"]').click();
-const editW51_3 = doc.querySelector('[data-edit-bout="W51-3"]');
-assert.ok(editW51_3, 'Expected W51-3 bout row to be editable in Admin mode');
-editW51_3.click();
+// Check 6: Edit bout via modal on W51-46 (Jornada 2) with RSC (and confirm RSC-I is not in dropdown)
+const divSel2 = doc.getElementById('division-select');
+divSel2.value = 'W51';
+divSel2.dispatchEvent({ type: 'change', target: divSel2 });
+const editW51_46 = doc.querySelector('[data-edit-bout="W51-46"]');
+assert.ok(editW51_46, 'Expected W51-46 bout row to be editable in Admin mode');
+editW51_46.click();
 assert.equal(doc.getElementById('result-modal').classList.contains('hidden'), false);
 const form = doc.getElementById('result-form');
 form.querySelector('input[name="winner"][value="red"]').checked = true;
-doc.getElementById('modal-method-select').value = 'KO';
+const methodSel = doc.getElementById('modal-method-select');
+assert.ok(!methodSel.textContent.includes('RSC-I'), 'RSC-I must not be in modal method dropdown');
+methodSel.value = 'RSC';
 form.dispatchEvent({ type: 'submit', target: form });
-assert.equal(doc.getElementById('header-progress-text').textContent, '54 / 139 combates');
+assert.equal(doc.getElementById('header-progress-text').textContent, '46 / 130 combates');
+assert.ok(doc.getElementById('view-categorias').textContent.includes('RSC'), 'Expected RSC decision pill in standings table');
 
-// Check 6: Boxeadores tab (no Estado filter, grouped by Rama & Division)
+// Check 7: Horarios tab (12:00, 15:00 Dom, 17:00 + official order + search)
+doc.querySelector('[data-view="horarios"]').click();
+const schedText = doc.getElementById('view-horarios').textContent;
+assert.ok(schedText.includes('Horarios y Programa de Peleas'));
+assert.ok(schedText.includes('12:00 hrs'));
+assert.ok(schedText.includes('15:00 hrs'));
+assert.ok(schedText.includes('17:00 hrs'));
+assert.ok(schedText.includes('Función Única · 15:00 hrs'));
+const schedRows = doc.getElementById('view-horarios').querySelectorAll('.schedule-bout-row').map((el) => el.textContent);
+assert.ok(schedRows[0].includes('Pelea #1') && schedRows[0].includes('60 kg'), 'Schedule must open with official Bout #1 (60 kg Varonil)');
+assert.ok(schedRows[31].includes('Pelea #32') && schedRows[31].includes('W57 kg'), 'Day 2 must open with Bout #32 (W57 kg Femenil)');
+
+const schedSearch = doc.getElementById('schedule-search-input');
+schedSearch.value = 'PATINO';
+schedSearch.dispatchEvent({ type: 'input', target: schedSearch });
+assert.ok(doc.getElementById('view-horarios').textContent.includes('ESMERALDA PATIÑO'));
+assert.ok(doc.getElementById('view-horarios').textContent.includes('3 peleas'));
+
+// Check 8: Boxeadores tab (no Estado filter, grouped by Rama & Division; 70 kg has Grupo A/B, 60 kg is single group)
 doc.querySelector('[data-view="atletas"]').click();
 assert.equal(doc.getElementById('athlete-state-select'), null, 'Estado filter must be removed');
 const athletesInitText = doc.getElementById('view-atletas').textContent;
 assert.ok(athletesInitText.includes('Rama Femenil'));
 assert.ok(athletesInitText.includes('Rama Varonil'));
-assert.ok(athletesInitText.includes('60 kg Ligero · Grupo A'));
+assert.ok(athletesInitText.includes('70 kg Medio Ligero · Grupo A'));
+assert.ok(athletesInitText.includes('70 kg Medio Ligero · Grupo B'));
+assert.ok(!athletesInitText.includes('60 kg Ligero · Grupo A'), '60 kg must not be split into groups');
 
 const searchInput = doc.getElementById('athlete-search-input');
 searchInput.value = 'PATINO';
@@ -403,12 +484,14 @@ assert.ok(searchText.includes('ESMERALDA PATIÑO'), 'Expected accent-insensitive
 assert.ok(searchText.includes('1 boxeador'));
 assert.ok(!searchText.includes('1 boxeadores'));
 
-// Check 7: Reset back to 0-0 & verify playoff bracket has no duplicate seed label
+// Check 9: Reset back to 0-0 & verify 70 kg playoff bracket has no duplicate seed label
 doc.getElementById('reset-results-btn').click();
-assert.equal(doc.getElementById('header-progress-text').textContent, '0 / 139 combates');
+assert.equal(doc.getElementById('header-progress-text').textContent, '0 / 130 combates');
 doc.querySelector('[data-view="categorias"]').click();
-doc.querySelector('[data-select-division="60"]').click();
+const divSel3 = doc.getElementById('division-select');
+divSel3.value = '70';
+divSel3.dispatchEvent({ type: 'change', target: divSel3 });
 const playoffText = doc.querySelector('.playoff-grid').textContent;
 assert.equal(playoffText.split('1.º Lugar Grupo A').length - 1, 1, 'Expected 1.º Lugar Grupo A only once before groups finish');
 
-console.log('ALL INTERACTIVE UI & WORKFLOW TESTS PASSED (7/7 scenarios verified)!');
+console.log('ALL INTERACTIVE UI & WORKFLOW TESTS PASSED (9/9 scenarios verified)!');

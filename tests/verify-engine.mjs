@@ -94,10 +94,13 @@ function parseXmlShim(xml) {
     if (match[5] !== undefined) {
       const parent = tagStack[tagStack.length - 1];
       parent.textContent += match[5]
+        .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => String.fromCodePoint(parseInt(hex, 16)))
+        .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(parseInt(dec, 10)))
         .replace(/&amp;/g, '&')
         .replace(/&lt;/g, '<')
         .replace(/&gt;/g, '>')
-        .replace(/&quot;/g, '"');
+        .replace(/&quot;/g, '"')
+        .replace(/&apos;/g, "'");
       continue;
     }
     const isClose = match[1] === '/';
@@ -139,29 +142,72 @@ function escapeXml(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-// --- 1. Verify totals match Resumen_General ---
+// --- 1. Verify totals match official Resumen_General (68 boxers, 130 bouts) ---
 assert.equal(DATA.DIVISIONS.length, 14, 'Expected 14 divisions');
 const totalBoxers = DATA.DIVISIONS.reduce(
   (sum, d) => sum + d.groups.reduce((gSum, g) => gSum + g.boxers.length, 0),
   0
 );
-assert.equal(totalBoxers, 72, 'Expected 72 total boxers');
+assert.equal(totalBoxers, 68, 'Expected 68 total boxers');
+
+const playoffDivs = DATA.DIVISIONS.filter((d) => d.format === 'groups-playoff');
+assert.deepEqual(
+  playoffDivs.map((d) => d.id),
+  ['70'],
+  'Only 70 kg Varonil must use groups-playoff; all other divisions including 60 kg must be round-robin'
+);
+assert.equal(DATA.DIVISIONS.find((d) => d.id === '60').format, 'round-robin');
 
 const snapEmpty = ENGINE.computeTournamentSnapshot(DATA, {});
-assert.equal(snapEmpty.totalBouts, 139, 'Expected 139 total bouts');
+assert.equal(snapEmpty.totalBouts, 130, 'Expected 130 total bouts');
 
-const expectedPerDay = [33, 20, 20, 21, 23, 22];
+const expectedPerDay = [31, 14, 22, 17, 25, 21];
 snapEmpty.daySummaries.forEach((day, idx) => {
   assert.equal(day.total, expectedPerDay[idx], `Day ${idx + 1} (${day.id}) bout count mismatch`);
 });
 
-// --- 2. Verify FMB Anexo I scoring & tie-breakers ---
+// Verify chronological ring order per day & session:
+// Day 1: Men first, then Women in each session (#1-#15 @ 12:00, #16-#31 @ 17:00)
+// Days 2-6: Women first, then Men in each session (#32-#130)
+snapEmpty.daySummaries.forEach((day) => {
+  const sessions = [...new Set(day.bouts.map((b) => b.session))];
+  for (const sess of sessions) {
+    const sb = day.bouts.filter((b) => b.session === sess);
+    const genders = sb.map((b) => b.gender);
+    if (day.dayNumber === 1) {
+      const firstF = genders.indexOf('Femenil');
+      const lastV = genders.lastIndexOf('Varonil');
+      assert.ok(firstF === -1 || lastV < firstF, `Day 1 ${sess} must place Varonil before Femenil`);
+    } else {
+      const firstV = genders.indexOf('Varonil');
+      const lastF = genders.lastIndexOf('Femenil');
+      assert.ok(firstV === -1 || lastF < firstV, `Day ${day.dayNumber} ${sess} must place Femenil before Varonil`);
+    }
+  }
+});
+
+// Verify Day 2 is single 15:00 hrs session
+assert.deepEqual(
+  [...new Set(snapEmpty.daySummaries[1].bouts.map((b) => b.session))],
+  ['15:00 hrs'],
+  'Domingo 13 must be a single 15:00 hrs session'
+);
+
+// Verify closing day division counts (4 on Day 5, 10 on Day 6)
+const closingDay5 = DATA.DIVISIONS.filter((d) => d.jornadas.some((j) => j.dayId === '2026-12-16' && j.isClosing));
+const closingDay6 = DATA.DIVISIONS.filter((d) => d.jornadas.some((j) => j.dayId === '2026-12-17' && j.isClosing));
+assert.equal(closingDay5.length, 4, 'Expected 4 closing RR divisions on Mié 16');
+assert.equal(closingDay6.length, 10, 'Expected 10 closing divisions on Jue 17 (1 PO + 9 RR)');
+
+// --- 2. Verify FMB Anexo I scoring & tie-breakers on W51 ---
 const w51 = DATA.DIVISIONS.find((d) => d.id === 'W51');
+// W51 bouts: W51-7 (Esmeralda vs Evelyn), W51-8 (Pamela vs Fatima),
+//            W51-46 (Fatima vs Esmeralda), W51-47 (Evelyn vs Pamela)
 const w51Results = {
-  'W51-1': { winner: 'red', method: 'DU (5-0)' },
-  'W51-2': { winner: 'blue', method: 'KO' },
-  'W51-3': { winner: 'red', method: 'DD (4-1)' },
-  'W51-4': { winner: 'red', method: 'DD (3-2)' }
+  'W51-7': { winner: 'blue', method: 'DU (5-0)' },   // Evelyn beats Esmeralda
+  'W51-8': { winner: 'red', method: 'KO' },          // Pamela beats Fatima
+  'W51-46': { winner: 'blue', method: 'DD (4-1)' },  // Esmeralda beats Fatima
+  'W51-47': { winner: 'red', method: 'DD (3-2)' }    // Evelyn beats Pamela
 };
 const w51State = ENGINE.computeDivisionState(w51, w51Results);
 const w51Table = w51State.groupStandings.GENERAL;
@@ -171,42 +217,61 @@ assert.equal(w51Table[1].name, 'PAMELA MARTINEZ');
 assert.equal(w51Table[2].name, 'ESMERALDA PATIÑO');
 assert.equal(w51Table[3].name, 'FATIMA HERRERA');
 
-// --- 3. Verify 3-way tie broken by mini-league & W.O. rule ---
+// --- 3. Verify W.O. rule (no stoppage credit) vs RSC stoppage & DECISION_METHODS parity with Excel ---
+assert.equal(
+  DATA.DECISION_METHODS.some((m) => m.code === 'RSC-I'),
+  false,
+  'RSC-I must not appear in DECISION_METHODS so web matches Excel dropdown'
+);
 const woResults = {
-  'W51-1': { winner: 'red', method: 'W.O.' },
-  'W51-2': { winner: 'red', method: 'RSC' }
+  'W51-7': { winner: 'red', method: 'W.O.' },   // Esmeralda wins via W.O.
+  'W51-8': { winner: 'blue', method: 'RSC' }    // Fatima wins via RSC
 };
 const woState = ENGINE.computeDivisionState(w51, woResults);
 assert.equal(woState.groupStandings.GENERAL[0].name, 'FATIMA HERRERA');
+assert.equal(woState.groupStandings.GENERAL[0].stoppages, 1);
+assert.equal(woState.groupStandings.GENERAL[0].methodCounts.RSC, 1);
+assert.equal(woState.groupStandings.GENERAL[1].name, 'ESMERALDA PATIÑO');
 assert.equal(woState.groupStandings.GENERAL[1].stoppages, 0);
+assert.equal(woState.groupStandings.GENERAL[1].methodCounts['W.O.'], 1);
 
 // --- 4. Verify Day-by-Day snapshot filtering (maxDayId) ---
 const snapDay1 = ENGINE.computeDivisionState(w51, w51Results, { maxDayId: '2026-12-12' });
 assert.equal(snapDay1.totalCompleted, 2);
 
-// --- 5. Verify Playoff seeding in 60 kg ---
-const div60 = DATA.DIVISIONS.find((d) => d.id === '60');
-const div60Results = {
-  '60-1': { winner: 'red', method: 'DU (5-0)' },
-  '60-2': { winner: 'red', method: 'KO' },
-  '60-3': { winner: 'red', method: 'DU (5-0)' },
-  '60-4': { winner: 'red', method: 'DD (4-1)' },
-  '60-5': { winner: 'blue', method: 'DU (5-0)' },
-  '60-6': { winner: 'blue', method: 'DU (5-0)' },
-  '60-7': { winner: 'blue', method: 'DU (5-0)' },
-  '60-8': { winner: 'blue', method: 'DU (5-0)' },
-  '60-9': { winner: 'red', method: 'DU (5-0)' },
-  '60-10': { winner: 'red', method: 'DU (5-0)' },
-  '60-11': { winner: 'red', method: 'DU (5-0)' },
-  '60-12': { winner: 'red', method: 'DU (5-0)' },
-  '60-SF1': { winner: 'red', method: 'KO' },
-  '60-SF2': { winner: 'blue', method: 'DD (3-2)' }
+// --- 5. Verify Playoff seeding in 70 kg (only groups-playoff division) ---
+const div70 = DATA.DIVISIONS.find((d) => d.id === '70');
+// Grupo A: Hugo Valentin Padilla, Jorge Carreño, Jorge Luis Garcia
+//   70-4: Hugo vs Jorge Carreño -> red (Hugo)
+//   70-43: Jorge Luis Garcia vs Hugo -> blue (Hugo, 6 pts #1A)
+//   70-63: Jorge Carreño vs Jorge Luis Garcia -> red (Jorge Carreño, 3 pts #2A)
+// Grupo B: Miguel Diaz, Marco Fuerte, Guillermo Candfield, Angel David Lopez
+//   70-5: Miguel vs Marco -> red (Miguel)
+//   70-6: Guillermo vs Angel -> red (Guillermo)
+//   70-44: Angel vs Miguel -> blue (Miguel)
+//   70-45: Marco vs Guillermo -> blue (Guillermo)
+//   70-64: Miguel vs Guillermo -> red (Miguel, 9 pts #1B; Guillermo, 6 pts #2B)
+//   70-65: Marco vs Angel -> red (Marco, 3 pts #3B)
+const div70Results = {
+  '70-4': { winner: 'red', method: 'DU (5-0)' },
+  '70-5': { winner: 'red', method: 'KO' },
+  '70-6': { winner: 'red', method: 'DU (5-0)' },
+  '70-43': { winner: 'blue', method: 'DD (4-1)' },
+  '70-44': { winner: 'blue', method: 'DU (5-0)' },
+  '70-45': { winner: 'blue', method: 'DU (5-0)' },
+  '70-63': { winner: 'red', method: 'DU (5-0)' },
+  '70-64': { winner: 'red', method: 'DU (5-0)' },
+  '70-65': { winner: 'red', method: 'DU (5-0)' },
+  '70-SF1': { winner: 'red', method: 'KO' },        // Hugo (#1A) beats Guillermo (#2B)
+  '70-SF2': { winner: 'blue', method: 'DD (3-2)' }   // Jorge Carreño (#2A) upsets Miguel (#1B)
 };
-const div60State = ENGINE.computeDivisionState(div60, div60Results);
-assert.equal(div60State.resolvedBoutsById['60-SF1'].red, 'MIGUEL ANGEL MORALES');
-assert.equal(div60State.resolvedBoutsById['60-SF1'].blue, 'HAROLD SANTOS');
-assert.equal(div60State.resolvedBoutsById['60-FINAL'].red, 'MIGUEL ANGEL MORALES');
-assert.equal(div60State.resolvedBoutsById['60-FINAL'].blue, 'OMAR SOTO');
+const div70State = ENGINE.computeDivisionState(div70, div70Results);
+assert.equal(div70State.resolvedBoutsById['70-SF1'].red, 'HUGO VALENTIN PADILLA');
+assert.equal(div70State.resolvedBoutsById['70-SF1'].blue, 'GUILLERMO CANDFIELD');
+assert.equal(div70State.resolvedBoutsById['70-SF2'].red, 'MIGUEL DIAZ');
+assert.equal(div70State.resolvedBoutsById['70-SF2'].blue, 'JORGE CARREÑO');
+assert.equal(div70State.resolvedBoutsById['70-FINAL'].red, 'HUGO VALENTIN PADILLA');
+assert.equal(div70State.resolvedBoutsById['70-FINAL'].blue, 'JORGE CARREÑO');
 
 // --- 6. End-to-end XLSX Workbook Round-Trip Test (simulating afternoon real Excel upload) ---
 const makeRowXml = (rowNum, colsObj) => {
@@ -302,5 +367,87 @@ assert.equal(importedSnap.divisionsState.W51.groupStandings.GENERAL[0].name, 'BO
 assert.equal(importedSnap.divisionsState['60'].resolvedBoutsById['60-SF1'].red, 'A1');
 assert.equal(importedSnap.divisionsState['60'].resolvedBoutsById['60-SF1'].winnerName, 'A1');
 assert.equal(importedSnap.divisionsState['60'].resolvedBoutsById['60-FINAL'].red, 'A1');
+
+// --- 7. Official Maestro Excel Format Round-Trip Test (matrix Resumen_General, Programa_Diario skipped, cols I/L) ---
+const maestroResumenXml = `<worksheet><sheetData>${[
+  makeRowXml(1, { A: 'COPA NACIONAL DE BOXEO HILARIO REYES 2026 · CENTRO DEPORTIVO OLÍMPICO MEXICANO' }),
+  makeRowXml(2, { A: 'Programación Oficial Definitiva (68 Boxeadores · 130 Combates)' }),
+  makeRowXml(4, { A: 'Categoría', B: 'Boxeadores', C: 'Sábado 12', D: 'Domingo 13', E: 'Lunes 14', F: 'Martes 15', G: 'Miércoles 16', H: 'Jueves 17', I: 'Total Combates' }),
+  makeRowXml(5, { A: 'W51 · Femenil Mosca', B: '4', C: '2', E: '2', I: '4' }),
+  makeRowXml(6, { A: '70 · Medio Ligero (Grp+PO)', B: '4', C: '2', F: '2', H: '1', I: '5' }),
+  makeRowXml(7, { A: 'TOTAL GENERAL', B: '8', C: '4', E: '2', F: '2', H: '1', I: '9' }),
+  makeRowXml(9, { A: 'Turno / Sesión', C: 'Sábado 12', D: 'Domingo 13', E: 'Lunes 14', F: 'Martes 15', G: 'Miércoles 16', H: 'Jueves 17' }),
+  makeRowXml(10, { A: 'Sesión Matutina (12:00 hrs · Rojo)', C: '4', D: '0', E: '2', F: '2', G: '0', H: '0' }),
+  makeRowXml(11, { A: 'Sesión Vespertina (17:00 / Dom 15:00)', C: '0', D: '0', E: '0', F: '0', G: '0', H: '1' })
+].join('')}</sheetData></worksheet>`;
+
+const maestroProgramaXml = `<worksheet><sheetData>${[
+  makeRowXml(1, { A: 'PROGRAMA GENERAL POR JORNADA Y SESIÓN' })
+].join('')}</sheetData></worksheet>`;
+
+const maestroW51Xml = `<worksheet><sheetData>${[
+  makeRowXml(1, { A: 'COPA NACIONAL HILARIO REYES 2026 · FEMENIL MOSCA · W51 KG' }),
+  makeRowXml(5, { A: 'Pos.', B: 'Boxeador', C: 'Edo.' }),
+  makeRowXml(6, { A: '1', B: 'ATLETA W1', C: 'SIN' }),
+  makeRowXml(7, { A: '1', B: 'ATLETA W2', C: 'EMEX' }),
+  makeRowXml(8, { A: '1', B: 'ATLETA W3', C: 'GTO' }),
+  makeRowXml(9, { A: '1', B: 'ATLETA W4', C: 'SLP' }),
+  makeRowXml(11, { A: 'JORNADA 1 · SÁBADO 12 DIC', I: 'SESIÓN 12:00 HRS' }),
+  makeRowXml(12, { A: 'Combate #', B: 'Esquina Roja', C: 'Edo.', D: 'Esquina Azul', H: 'Edo.', I: 'Ganador', L: 'Vía' }),
+  makeRowXml(13, { A: '7', B: 'ATLETA W1', C: 'SIN', D: 'ATLETA W2', H: 'EMEX', I: 'ATLETA W1', L: 'DU (5-0)' }),
+  makeRowXml(14, { A: '8', B: 'ATLETA W3', C: 'GTO', D: 'ATLETA W4', H: 'SLP', I: 'ATLETA W4', L: 'KO' }),
+  makeRowXml(16, { A: 'JORNADA 2 · LUNES 14 DIC', I: 'SESIÓN 12:00 HRS' }),
+  makeRowXml(17, { A: 'Combate #', B: 'Esquina Roja', C: 'Edo.', D: 'Esquina Azul', H: 'Edo.', I: 'Ganador', L: 'Vía' }),
+  makeRowXml(18, { A: '46', B: 'ATLETA W4', C: 'SLP', D: 'ATLETA W1', H: 'SIN' }),
+  makeRowXml(19, { A: '47', B: 'ATLETA W2', C: 'EMEX', D: 'ATLETA W3', H: 'GTO' }),
+  makeRowXml(22, { A: 'Clasificación por Puntos (Victoria = 3 pts / Derrota = 0 pts).' })
+].join('')}</sheetData></worksheet>`;
+
+const maestro70Xml = `<worksheet><sheetData>${[
+  makeRowXml(1, { A: 'COPA NACIONAL HILARIO REYES 2026 · MEDIO LIGERO · 70 KG (GRUPOS A Y B + FINALES)' }),
+  makeRowXml(4, { A: 'GRUPO A (2 BOXEADORES) · MEDIO LIGERO · 70 KG' }),
+  makeRowXml(5, { A: 'Pos.', B: 'Boxeador', C: 'Edo.' }),
+  makeRowXml(6, { A: '1', B: 'M1', C: 'SIN' }),
+  makeRowXml(7, { A: '1', B: 'M2', C: 'EMEX' }),
+  makeRowXml(10, { A: 'GRUPO B (2 BOXEADORES) · MEDIO LIGERO · 70 KG' }),
+  makeRowXml(11, { A: 'Pos.', B: 'Boxeador', C: 'Edo.' }),
+  makeRowXml(12, { A: '1', B: 'M3', C: 'PUE' }),
+  makeRowXml(13, { A: '1', B: 'M4', C: 'NL' }),
+  makeRowXml(17, { A: 'JORNADA 1 · SÁBADO 12 DIC', I: 'SESIÓN 12:00 HRS' }),
+  makeRowXml(18, { A: 'Combate #', B: 'Esquina Roja', C: 'Edo.', D: 'Esquina Azul', H: 'Edo.', I: 'Ganador', L: 'Vía' }),
+  makeRowXml(19, { A: '4', B: 'M1', C: 'SIN', D: 'M2', H: 'EMEX', I: 'M1', L: 'RSC' }),
+  makeRowXml(20, { A: '5', B: 'M3', C: 'PUE', D: 'M4', H: 'NL', I: 'M3', L: 'DU (5-0)' }),
+  makeRowXml(38, { A: 'FASE FINAL · SEMIFINALES Y GRAN FINAL', I: 'SF: 12:00 HRS | FINAL: 17:00 HRS' }),
+  makeRowXml(39, { A: 'Combate #', B: 'Esquina Roja', C: 'Edo.', D: 'Esquina Azul', H: 'Edo.', I: 'Ganador', L: 'Vía' }),
+  makeRowXml(40, { A: '#72 · SF 1 · Mar 15 (12:00)', B: '1.º Lugar Grupo A', C: '—', D: '2.º Lugar Grupo B', H: '—', I: 'Roja', L: 'DU (5-0)' }),
+  makeRowXml(41, { A: '#73 · SF 2 · Mar 15 (12:00)', B: '1.º Lugar Grupo B', C: '—', D: '2.º Lugar Grupo A', H: '—' }),
+  makeRowXml(42, { A: '#126 · FINAL · Jue 17 (17:00)', B: 'Ganador Semifinal 1', C: '—', D: 'Ganador Semifinal 2', H: '—' })
+].join('')}</sheetData></worksheet>`;
+
+const maestroWbXml = `<workbook><sheets><sheet name="Resumen_General" r:id="rId1"/><sheet name="Programa_Diario" r:id="rId2"/><sheet name="W51" r:id="rId3"/><sheet name="70" r:id="rId4"/></sheets></workbook>`;
+const maestroRelsXml = `<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Target="worksheets/sheet3.xml"/><Relationship Id="rId4" Target="worksheets/sheet4.xml"/></Relationships>`;
+const maestroZipBuf = buildZip([
+  ['xl/workbook.xml', maestroWbXml],
+  ['xl/_rels/workbook.xml.rels', maestroRelsXml],
+  ['xl/worksheets/sheet1.xml', maestroResumenXml],
+  ['xl/worksheets/sheet2.xml', maestroProgramaXml],
+  ['xl/worksheets/sheet3.xml', maestroW51Xml],
+  ['xl/worksheets/sheet4.xml', maestro70Xml]
+]);
+
+const maestroBundle = await XLSX_IMPORTER.parseWorkbookBundle(maestroZipBuf, DATA, {
+  inflateRaw: async (bytes) => new Uint8Array(zlib.inflateRawSync(bytes)),
+  parseXml: parseXmlShim
+});
+assert.equal(maestroBundle.sheetsMatched, 2, 'Programa_Diario must be skipped; expected 2 division sheets');
+assert.equal(maestroBundle.matchedCount, 5);
+assert.equal(maestroBundle.tournamentData.DIVISIONS[0].jornadas[0].dayId, '2026-12-12');
+assert.equal(maestroBundle.tournamentData.DIVISIONS[0].jornadas[1].dayId, '2026-12-14');
+assert.equal(maestroBundle.tournamentData.DIVISIONS[0].jornadas[1].isClosing, true);
+assert.equal(maestroBundle.tournamentData.DIVISIONS[1].jornadas[1].session, '12:00 hrs');
+assert.equal(maestroBundle.tournamentData.DIVISIONS[1].jornadas[2].session, '17:00 hrs');
+assert.equal(maestroBundle.tournamentData.DIVISIONS[1].jornadas[2].bouts[0].number, 126);
+assert.deepEqual(maestroBundle.results['W51-7'], { winner: 'red', method: 'DU (5-0)' });
+assert.deepEqual(maestroBundle.results['70-SF1'], { winner: 'red', method: 'DU (5-0)' });
 
 console.log('ALL ENGINE & FULL XLSX ROUND-TRIP TESTS PASSED!');
