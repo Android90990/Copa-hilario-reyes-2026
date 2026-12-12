@@ -4,7 +4,7 @@
   const DEFAULT_DATA = window.TOURNAMENT_DATA;
   const ENGINE = window.STANDINGS_ENGINE;
   const XLSX_IMPORTER = window.XLSX_IMPORTER;
-  const STORAGE_KEY = 'copa_hilario_reyes_2026_state_v2';
+  const STORAGE_KEY = 'copa_hilario_reyes_2026_oficial_v3';
 
   const state = {
     tournamentData: DEFAULT_DATA,
@@ -156,6 +156,22 @@
     return `${count} ${count === 1 ? singular : pluralWord}`;
   }
 
+  function getSessionRank(session) {
+    const norm = stripAccents(session);
+    if (norm.includes('12:00')) return 1;
+    if (norm.includes('15:00')) return 2;
+    if (norm.includes('17:00')) return 3;
+    if (norm.includes('funcion')) return 4;
+    if (norm.includes('semifinal')) return 5;
+    if (norm.includes('final')) return 6;
+    return 10;
+  }
+
+  function getPlayoffDivisionsLabel(DATA) {
+    const playoffDivs = DATA.DIVISIONS.filter((d) => d.format === 'groups-playoff');
+    return playoffDivs.map((d) => d.shortName).join(' y ');
+  }
+
   function stripAccents(str) {
     return String(str || '')
       .normalize('NFD')
@@ -187,7 +203,7 @@
       const range = getDateRangeText(DATA.COMPETITION_DAYS);
       const yearMatch = /\b(20\d{2})\b/.exec(meta.title || '');
       const rangeWithYear = range && yearMatch && !range.includes(yearMatch[1]) ? `${range} de ${yearMatch[1]}` : range;
-      subtitleEl.textContent = rangeWithYear ? `${meta.organization} · ${rangeWithYear}` : meta.organization;
+      subtitleEl.textContent = [meta.organization, meta.venue, rangeWithYear].filter(Boolean).join(' · ');
     }
     const catTab = document.querySelector('.nav-tab[data-view="categorias"]');
     if (catTab) {
@@ -464,8 +480,12 @@
           <ul class="footnote-list" style="margin-top:0;">
             <li><strong>Puntos:</strong> Cada pelea ganada suma <strong>3 puntos</strong>; perder suma <strong>0 puntos</strong>.</li>
             <li><strong>Medallas:</strong> 1.º lugar gana Oro, 2.º Plata y 3.º Bronce.</li>
-            <li><strong>Grupos (60 kg y 70 kg):</strong> Los 2 mejores del Grupo A y del Grupo B avanzan a Semifinales y Gran Final.</li>
-            <li><strong>Horarios:</strong> Hay dos sesiones al día (<strong>12:00 hrs</strong> y <strong>17:00 hrs</strong>), excepto el <strong>lunes</strong> (función única).</li>
+            ${
+              getPlayoffDivisionsLabel(DATA)
+                ? `<li><strong>Grupos y Finales (${escapeHtml(getPlayoffDivisionsLabel(DATA))}):</strong> Los 2 mejores del Grupo A y del Grupo B avanzan a Semifinales y Gran Final; el resto de las categorías se definen en todos contra todos.</li>`
+                : `<li><strong>Formato:</strong> Todas las categorías se disputan en todos contra todos.</li>`
+            }
+            <li><strong>Horarios y orden:</strong> Dos sesiones diarias (<strong>12:00 hrs</strong> y <strong>17:00 hrs</strong>), excepto el <strong>domingo 13</strong> (función única a las <strong>15:00 hrs</strong>). Sábado 12 sigue el orden oficial del sorteo (Varonil primero, Femenil después); del domingo 13 al jueves 17 abre Femenil y continúa Varonil.</li>
           </ul>
         </div>
       </div>
@@ -580,7 +600,11 @@
           <ul class="footnote-list">
             <li><strong>Puntos:</strong> 3 puntos por pelea ganada · 0 puntos si pierde.</li>
             <li><strong>Medallas:</strong> 1.º lugar es Oro, 2.º Plata y 3.º Bronce. Un <strong>*</strong> indica empate exacto.</li>
-            <li><strong>Grupos (60 kg y 70 kg):</strong> Los 2 primeros del Grupo A y del Grupo B pasan a semifinales.</li>
+            ${
+              getPlayoffDivisionsLabel(DATA)
+                ? `<li><strong>Grupos y Finales (${escapeHtml(getPlayoffDivisionsLabel(DATA))}):</strong> Los 2 primeros del Grupo A y del Grupo B avanzan a semifinales y gran final.</li>`
+                : ''
+            }
           </ul>
         </div>
       </div>
@@ -678,6 +702,7 @@
         }
       }
     }
+    availableSessions.sort((a, b) => getSessionRank(a) - getSessionRank(b) || a.localeCompare(b));
     if (state.dayFilterSession !== 'ALL' && !availableSessions.includes(state.dayFilterSession)) {
       state.dayFilterSession = 'ALL';
     }
@@ -704,6 +729,26 @@
         }
       }
     }
+
+    // Order division groups in exact official ring order (Day 1: Men -> Women; Days 2-6: Women -> Men)
+    const allDayNums = selectedDay.bouts.map((b) => Number(b.number));
+    const dayHasGlobalOrder =
+      allDayNums.length > 0 &&
+      allDayNums.every((n) => Number.isFinite(n)) &&
+      new Set(allDayNums).size === allDayNums.length;
+
+    activeDivGroups.sort((a, b) => {
+      const sessDiff = getSessionRank(a.jornada.session) - getSessionRank(b.jornada.session);
+      if (sessDiff !== 0) return sessDiff;
+      if (dayHasGlobalOrder) {
+        const aMin = Math.min(...a.jornada.bouts.map((x) => Number(x.number)));
+        const bMin = Math.min(...b.jornada.bouts.map((x) => Number(x.number)));
+        if (Number.isFinite(aMin) && Number.isFinite(bMin) && aMin !== bMin) {
+          return aMin - bMin;
+        }
+      }
+      return 0;
+    });
 
     const groupsHtml =
       activeDivGroups.length === 0
@@ -1179,16 +1224,6 @@
     const container = document.getElementById('view-horarios');
     const q = stripAccents(state.scheduleSearch.trim());
 
-    const sessionRank = (s) => {
-      const norm = stripAccents(s);
-      if (norm.includes('12:00')) return 1;
-      if (norm.includes('17:00')) return 2;
-      if (norm.includes('funcion')) return 3;
-      if (norm.includes('semifinal')) return 4;
-      if (norm.includes('final')) return 5;
-      return 10;
-    };
-
     const allSessionLabels = [];
     for (const d of snapshot.daySummaries) {
       for (const b of d.bouts) {
@@ -1196,7 +1231,7 @@
         if (!allSessionLabels.includes(s)) allSessionLabels.push(s);
       }
     }
-    allSessionLabels.sort((a, b) => sessionRank(a) - sessionRank(b) || a.localeCompare(b));
+    allSessionLabels.sort((a, b) => getSessionRank(a) - getSessionRank(b) || a.localeCompare(b));
     if (state.scheduleSessionFilter !== 'ALL' && !allSessionLabels.includes(state.scheduleSessionFilter)) {
       state.scheduleSessionFilter = 'ALL';
     }
@@ -1204,13 +1239,14 @@
     const sessionIcon = (s) => {
       const norm = stripAccents(s);
       if (norm.includes('12:00')) return '🕛 Sesión 1 · 12:00 hrs';
+      if (norm.includes('15:00')) return '🕒 Función Única · 15:00 hrs';
       if (norm.includes('17:00')) return '🕔 Sesión 2 · 17:00 hrs';
       if (norm.includes('semifinal')) return '🥊 Semifinales';
       if (norm.includes('final')) return '🏆 Gran Final';
       return `🥊 ${s}`;
     };
 
-    const isMonday = (day) => stripAccents(`${day.label} ${day.fullDate}`).includes('lunes');
+    const isSunday = (day) => stripAccents(`${day.label} ${day.fullDate}`).includes('domingo');
 
     let totalMatches = 0;
     const daysBlocksHtml = snapshot.daySummaries
@@ -1239,12 +1275,15 @@
           sessionsMap.get(sess).push(b);
         }
 
-        const orderedSessions = Array.from(sessionsMap.keys()).sort((a, b) => sessionRank(a) - sessionRank(b));
-        const dayScheduleHint = isMonday(day)
-          ? 'Lunes: función única'
-          : orderedSessions.some((s) => /12:00|17:00/.test(s))
-          ? 'Dos sesiones: 12:00 hrs y 17:00 hrs'
-          : 'Horario oficial por definir en sesiones (12:00 / 17:00 hrs)';
+        const orderedSessions = Array.from(sessionsMap.keys()).sort((a, b) => getSessionRank(a) - getSessionRank(b));
+        const dayScheduleHint =
+          isSunday(day) || (orderedSessions.length === 1 && /15:00/.test(orderedSessions[0]))
+            ? 'Función única: 15:00 hrs · Femenil primero, Varonil después'
+            : day.dayNumber === 1
+            ? 'Dos sesiones: 12:00 hrs y 17:00 hrs · Orden oficial del sorteo (Varonil primero, Femenil después)'
+            : orderedSessions.some((s) => /12:00|17:00/.test(s))
+            ? 'Dos sesiones: 12:00 hrs y 17:00 hrs · Femenil primero, Varonil después'
+            : day.program || 'Horario oficial de la jornada';
 
         const sessionsHtml = orderedSessions
           .map((sess) => {
@@ -1335,7 +1374,7 @@
         <div class="section-header">
           <div>
             <h2 class="section-title">Horarios y Programa de Peleas</h2>
-            <p class="section-subtitle">Consulta qué día y a qué hora sube cada boxeador al ring. Dos sesiones diarias (12:00 hrs y 17:00 hrs), excepto el lunes.</p>
+            <p class="section-subtitle">Consulta qué día y a qué hora sube cada boxeador al ring. Dos sesiones diarias (12:00 hrs y 17:00 hrs), excepto el domingo 13 (función única 15:00 hrs).</p>
           </div>
         </div>
         <div class="filter-bar" style="margin-bottom:0;">
@@ -1358,10 +1397,11 @@
           </div>
         </div>
         <div class="footnote-box">
-          <strong>Sobre los horarios:</strong>
+          <strong>Sobre los horarios y el orden de función:</strong>
           <ul class="footnote-list">
-            <li><strong>Sesiones regulares:</strong> 12:00 hrs (Sesión 1) y 17:00 hrs (Sesión 2) todos los días excepto el lunes.</li>
-            <li><strong>Lunes:</strong> Función única sin división de mañana y tarde.</li>
+            <li><strong>Sesiones regulares (sáb, lun, mar, mié y jue):</strong> 12:00 hrs (Sesión 1) y 17:00 hrs (Sesión 2).</li>
+            <li><strong>Domingo 13 de diciembre:</strong> Función única a las <strong>15:00 hrs</strong>.</li>
+            <li><strong>Orden en el ring:</strong> Sábado 12 sigue el orden oficial del sorteo (Varonil primero, Femenil después); del domingo 13 al jueves 17 abre Femenil y continúa Varonil.</li>
           </ul>
         </div>
       </div>

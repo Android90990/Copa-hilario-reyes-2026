@@ -371,6 +371,17 @@
       totalBouts += state.totalBouts;
     }
 
+    const getSessionOrder = (session) => {
+      const s = String(session || '').toLowerCase();
+      if (s.includes('12:00')) return 1;
+      if (s.includes('15:00')) return 2;
+      if (s.includes('17:00')) return 3;
+      if (s.includes('funci')) return 4;
+      if (s.includes('semifinal')) return 5;
+      if (s.includes('final')) return 6;
+      return 10;
+    };
+
     const daySummaries = data.COMPETITION_DAYS.map((day) => {
       const bouts = [];
       const restingList = [];
@@ -398,6 +409,23 @@
           }
         }
       }
+
+      // Preserve exact official ring order when bouts carry unique global numbers (#1..#130)
+      const numericNums = bouts.map((b) => Number(b.number));
+      const hasUniqueGlobalOrder =
+        bouts.length > 0 &&
+        numericNums.every((n) => Number.isFinite(n)) &&
+        new Set(numericNums).size === bouts.length;
+
+      bouts.sort((a, b) => {
+        const sessDiff = getSessionOrder(a.session) - getSessionOrder(b.session);
+        if (sessDiff !== 0) return sessDiff;
+        if (hasUniqueGlobalOrder) {
+          return Number(a.number) - Number(b.number);
+        }
+        return 0;
+      });
+
       const completed = bouts.filter((b) => b.isCompleted).length;
       return {
         ...day,

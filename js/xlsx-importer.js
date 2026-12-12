@@ -168,19 +168,61 @@
   }
 
   function inferDayIdFromLabel(label, competitionDays) {
-    const clean = stripAccents(label);
-    const numMatch = /\b(\d{1,2})\b/.exec(clean);
-    if (numMatch) {
-      const dayNum = numMatch[1].padStart(2, '0');
+    const clean = stripAccents(label)
+      .replace(/#\s*\d+/g, ' ')
+      .replace(/\bjornada\s*\d+\b/g, ' ')
+      .replace(/\b(?:semifinal|sf)\s*\d+\b/g, ' ')
+      .replace(/\(\s*\d{1,2}:\d{2}[^)]*\)/g, ' ')
+      .replace(/\b\d{1,2}:\d{2}\s*hrs?\b/g, ' ');
+
+    const matches = Array.from(clean.matchAll(/\b(\d{1,2})\b/g));
+    for (const m of matches) {
+      const dayNum = m[1].padStart(2, '0');
       const byDayNum = competitionDays.find((d) => d.id.endsWith(`-${dayNum}`));
       if (byDayNum) return byDayNum.id;
     }
+
     for (const d of competitionDays) {
       const shortClean = stripAccents(d.shortLabel);
       const token = shortClean.split(' ').slice(0, 2).join(' ');
       if (token && clean.includes(token)) return d.id;
+      const weekdayStem = stripAccents(d.fullDate || d.shortLabel).slice(0, 3);
+      if (weekdayStem && clean.includes(weekdayStem)) return d.id;
     }
     return competitionDays[0]?.id || '2026-12-12';
+  }
+
+  function normalizeSessionTime(raw) {
+    const text = String(raw || '').trim();
+    if (!text) return '';
+    const match = /(\d{1,2}:\d{2})/.exec(text);
+    if (match) return `${match[1]} hrs`;
+    return text.replace(/\s+/g, ' ');
+  }
+
+  function buildDayNameMeta(colHeader, index) {
+    const clean = stripAccents(colHeader);
+    const numMatch = /\b(\d{1,2})\b/.exec(clean);
+    const dayOfMonth = numMatch ? Number(numMatch[1]) : 12 + index;
+    const dayStr = String(dayOfMonth).padStart(2, '0');
+    const dayNames = [
+      { stem: 'sab', full: 'Sábado', abbr: 'Sáb' },
+      { stem: 'dom', full: 'Domingo', abbr: 'Dom' },
+      { stem: 'lun', full: 'Lunes', abbr: 'Lun' },
+      { stem: 'mar', full: 'Martes', abbr: 'Mar' },
+      { stem: 'mie', full: 'Miércoles', abbr: 'Mié' },
+      { stem: 'jue', full: 'Jueves', abbr: 'Jue' },
+      { stem: 'vie', full: 'Viernes', abbr: 'Vie' }
+    ];
+    const matched = dayNames.find((d) => clean.includes(d.stem)) || dayNames[index % dayNames.length];
+    return {
+      id: `2026-12-${dayStr}`,
+      dayNumber: index + 1,
+      label: `Día ${index + 1} · ${matched.full} ${dayOfMonth} Dic`,
+      shortLabel: `${matched.abbr} ${dayOfMonth} Dic`,
+      shortDay: `${matched.abbr} ${dayOfMonth}`,
+      fullDate: `${matched.full} ${dayOfMonth} de Diciembre`
+    };
   }
 
   function parseDayIdFromSummaryLabel(label, index) {
@@ -216,8 +258,8 @@
       const colA = cells.A || '';
       const colANorm = normalizeText(colA);
 
-      // Standings block: row with Posición in A and Boxeador in B
-      if (colANorm.startsWith('POSICI') && normalizeText(cells.B).startsWith('BOXEADOR')) {
+      // Standings block: row with Pos./Posición in A and Boxeador in B
+      if (colANorm.startsWith('POS') && normalizeText(cells.B).startsWith('BOXEADOR')) {
         const prevRowA = rowsMap.get(rNum - 1)?.A || '';
         let groupId = 'GENERAL';
         let groupName = 'Tabla General de Posiciones';
@@ -232,7 +274,15 @@
         while (j < sortedRowNums.length) {
           const bRowNum = sortedRowNums[j];
           const bCells = rowsMap.get(bRowNum);
-          if (!bCells.B || normalizeText(bCells.A).startsWith('JORNADA') || normalizeText(bCells.A).startsWith('POSICI')) {
+          const bANorm = normalizeText(bCells.A);
+          if (
+            !bCells.B ||
+            bANorm.startsWith('JORNADA') ||
+            bANorm.startsWith('FASE FINAL') ||
+            bANorm.startsWith('POS') ||
+            bANorm.startsWith('GRUPO') ||
+            bANorm.startsWith('TABLA')
+          ) {
             break;
           }
           boxers.push({
@@ -250,14 +300,38 @@
       if (colANorm.startsWith('JORNADA') || colANorm.startsWith('FASE FINAL')) {
         const jTitle = colA.trim();
         const isPlayoffBlock = colANorm.startsWith('FASE FINAL');
-        const sessionMatch = /\(?(\d{1,2}:\d{2}\s*hrs?)\)?/i.exec(jTitle);
-        const defaultSession = sessionMatch ? sessionMatch[1].replace(/\s+/g, ' ') : isPlayoffBlock ? 'Fase Final' : 'Función única';
+        const sessionInTitle = /\(?(\d{1,2}:\d{2}\s*hrs?)\)?/i.exec(jTitle);
+        const sessionInRightCell = !isPlayoffBlock
+          ? normalizeSessionTime(cells.I || cells.H || cells.J || '')
+          : '';
+        const defaultSession = sessionInTitle
+          ? normalizeSessionTime(sessionInTitle[1])
+          : sessionInRightCell || (isPlayoffBlock ? 'Fase Final' : 'Función única');
 
         let j = idx + 1;
-        // Skip column header row ("Pelea" / "Fase")
+        // Detect column mapping from header row ("Pelea" / "Fase" / "Combate #")
+        let blueStateCol = 'E';
+        let winnerCol = 'F';
+        let methodCol = 'G';
         if (j < sortedRowNums.length) {
-          const hdrA = normalizeText(rowsMap.get(sortedRowNums[j])?.A);
-          if (hdrA === 'PELEA' || hdrA === 'FASE') {
+          const hdrRow = rowsMap.get(sortedRowNums[j]) || {};
+          const hdrA = normalizeText(hdrRow.A);
+          if (hdrA === 'PELEA' || hdrA === 'FASE' || hdrA.startsWith('COMBATE')) {
+            const entries = Object.entries(hdrRow);
+            const edoCols = entries
+              .filter(([, val]) => {
+                const n = normalizeText(val);
+                return n === 'ESTADO' || n === 'EDO.' || n === 'EDO';
+              })
+              .map(([col]) => col);
+            if (edoCols.length >= 2) blueStateCol = edoCols[1];
+            const winEntry = entries.find(([, val]) => normalizeText(val).startsWith('GANADOR'));
+            if (winEntry) winnerCol = winEntry[0];
+            const viaEntry = entries.find(([, val]) => {
+              const n = stripAccents(val);
+              return n.startsWith('via') || n.includes('decision');
+            });
+            if (viaEntry) methodCol = viaEntry[0];
             j++;
           }
         }
@@ -271,13 +345,24 @@
           const aVal = (bCells.A || '').trim();
           const aNorm = normalizeText(aVal);
 
-          if (!aVal || aNorm.startsWith('JORNADA') || aNorm.startsWith('FASE FINAL') || aNorm.startsWith('DESEMPATE')) {
+          if (
+            !aVal ||
+            aNorm.startsWith('JORNADA') ||
+            aNorm.startsWith('FASE FINAL') ||
+            aNorm.startsWith('DESEMPATE') ||
+            aNorm.startsWith('CLASIFICAC')
+          ) {
             break;
           }
 
           if (aNorm.startsWith('DESCANSA')) {
             const parts = aVal.split(':');
-            resting = parts.length > 1 ? parts.slice(1).join(':').trim() : aVal;
+            let restText = parts.length > 1 ? parts.slice(1).join(':').trim() : aVal;
+            const restGrpMatch = /GRUPO\s+([A-Z0-9]+)/i.exec(aVal);
+            if (restGrpMatch && !/GRUPO\s+[A-Z0-9]+/i.test(restText)) {
+              restText = `${restText} · Grupo ${restGrpMatch[1].toUpperCase()}`;
+            }
+            resting = restText;
             j++;
             continue;
           }
@@ -285,24 +370,38 @@
           const red = (bCells.B || '').trim();
           const redState = (bCells.C || '—').trim();
           const blue = (bCells.D || '').trim();
-          const blueState = (bCells.E || '—').trim();
-          const winnerRaw = (bCells.F || '').trim();
-          const methodRaw = normalizeMethod(bCells.G || '');
+          const blueState = (bCells[blueStateCol] || '—').trim();
+          const winnerRaw = (bCells[winnerCol] || '').trim();
+          const methodRaw = normalizeMethod(bCells[methodCol] || '');
 
           if (isPlayoffBlock) {
-            const isSF1 = aNorm.includes('SEMIFINAL 1');
-            const isSF2 = aNorm.includes('SEMIFINAL 2');
+            const isSF1 = aNorm.includes('SEMIFINAL 1') || /\bSF\s*1\b/i.test(aNorm);
+            const isSF2 = aNorm.includes('SEMIFINAL 2') || /\bSF\s*2\b/i.test(aNorm);
             const isFinal = aNorm.includes('FINAL') && !aNorm.includes('SEMIFINAL');
             const boutCode = isSF1 ? 'SF1' : isSF2 ? 'SF2' : isFinal ? 'FINAL' : `P${blockBouts.length + 1}`;
             const boutId = `${sheetId}-${boutCode}`;
             const dayId = inferDayIdFromLabel(aVal, competitionDays);
+            const numMatch = /#\s*(\d+)/.exec(aVal);
+            const boutNumber = numMatch ? Number(numMatch[1]) : boutCode;
+            const rowSessionMatch = /\((\d{1,2}:\d{2}(?:\s*hrs?)?)\)/i.exec(aVal);
+            const rowSession = rowSessionMatch ? normalizeSessionTime(rowSessionMatch[1]) : '';
+            const cleanPhaseLabel = numMatch
+              ? isSF1
+                ? `Semifinal 1 · #${boutNumber}`
+                : isSF2
+                ? `Semifinal 2 · #${boutNumber}`
+                : isFinal
+                ? `Gran Final · #${boutNumber}`
+                : aVal
+              : aVal;
 
             const boutObj = {
               id: boutId,
-              number: boutCode,
-              phaseLabel: aVal,
+              number: boutNumber,
+              phaseLabel: cleanPhaseLabel,
               group: 'PLAYOFF',
               dayIdOverride: dayId,
+              sessionOverride: rowSession,
               redPlaceholder: red || (isSF1 ? '1.º Lugar Grupo A' : isSF2 ? '1.º Lugar Grupo B' : 'Ganador Semifinal 1'),
               bluePlaceholder: blue || (isSF1 ? '2.º Lugar Grupo B' : isSF2 ? '2.º Lugar Grupo A' : 'Ganador Semifinal 2'),
               redSource: isSF1
@@ -329,7 +428,7 @@
               results[boutId] = { winner: winnerVal, method: methodRaw };
             }
           } else {
-            const num = Number(aVal) || blockBouts.length + 1;
+            const num = Number(aVal.replace(/^#/, '')) || blockBouts.length + 1;
             const boutId = `${sheetId}-${num}`;
             // Determine group membership if division has A/B groups
             let groupId = groups[0]?.id || 'GENERAL';
@@ -371,19 +470,26 @@
           const byDay = new Map();
           for (const pb of blockBouts) {
             const dId = pb.dayIdOverride;
+            const sessOvr = pb.sessionOverride;
             delete pb.dayIdOverride;
-            if (!byDay.has(dId)) byDay.set(dId, []);
-            byDay.get(dId).push(pb);
+            delete pb.sessionOverride;
+            if (!byDay.has(dId)) byDay.set(dId, { bouts: [], session: sessOvr });
+            const bucket = byDay.get(dId);
+            bucket.bouts.push(pb);
+            if (!bucket.session && sessOvr) bucket.session = sessOvr;
           }
-          for (const [dId, dBouts] of byDay.entries()) {
-            const isClosingDay = dBouts.some((b) => b.number === 'FINAL');
+          for (const [dId, bucket] of byDay.entries()) {
+            const dBouts = bucket.bouts;
+            const isClosingDay = dBouts.some((b) => b.id.endsWith('-FINAL') || b.number === 'FINAL');
+            const dayObj = competitionDays.find((d) => d.id === dId);
+            const dayTag = dayObj ? ` (${dayObj.shortLabel})` : '';
             jornadas.push({
               id: `${sheetId}-${isClosingDay ? 'F' : 'SF'}`,
               number: jornadas.length + 1,
-              title: isClosingDay ? 'FASE FINAL · GRAN FINAL' : 'FASE FINAL · SEMIFINALES',
+              title: isClosingDay ? `FASE FINAL · GRAN FINAL${dayTag}` : `FASE FINAL · SEMIFINALES${dayTag}`,
               dayId: dId,
-              session: isClosingDay ? 'Gran Final Playoff' : 'Semifinales',
-              note: metaRow?.restDaysSummary ? `Descansa ${metaRow.restDaysSummary}` : '',
+              session: bucket.session || (isClosingDay ? 'Gran Final Playoff' : 'Semifinales'),
+              note: isClosingDay ? 'Gran Cierre' : metaRow?.restDaysSummary ? `Descansa ${metaRow.restDaysSummary}` : '',
               isPlayoff: true,
               isClosing: isClosingDay,
               resting: null,
@@ -411,6 +517,14 @@
       }
 
       idx++;
+    }
+
+    // Mark the final jornada of a Round Robin division as closing if not explicitly tagged
+    if (groups.length === 1 && jornadas.length > 0 && !jornadas.some((j) => j.isClosing)) {
+      jornadas[jornadas.length - 1].isClosing = true;
+      if (!jornadas[jornadas.length - 1].note) {
+        jornadas[jornadas.length - 1].note = 'Cierre de categoría';
+      }
     }
 
     const totalBouts = jornadas.reduce((sum, j) => sum + j.bouts.length, 0);
@@ -492,14 +606,22 @@
     if (resumenRows) {
       const r1 = resumenRows.get(1);
       const r2 = resumenRows.get(2);
-      if (r1?.A) meta.title = r1.A;
+      if (r1?.A) {
+        const titleParts = r1.A.split('·').map((s) => s.trim());
+        meta.title = titleParts[0] || r1.A;
+        if (titleParts[1]) meta.venue = titleParts[1];
+      }
       if (r1?.E) meta.organization = r1.E;
       if (r2?.A) meta.scoringSummary = r2.A;
 
       const sortedNums = Array.from(resumenRows.keys()).sort((a, b) => a - b);
       const parsedDays = [];
       let inDivTable = false;
+      let isMatrixResumen = false;
+      let matrixDayCols = [];
       let inDayTable = false;
+      let morningCounts = {};
+      let afternoonCounts = {};
 
       for (const rNum of sortedNums) {
         const c = resumenRows.get(rNum);
@@ -507,9 +629,28 @@
         if (aNorm.startsWith('CATEGOR')) {
           inDivTable = true;
           inDayTable = false;
+          isMatrixResumen = normalizeText(c.B).startsWith('BOXEADOR');
+          if (isMatrixResumen) {
+            matrixDayCols = ['C', 'D', 'E', 'F', 'G', 'H']
+              .filter((col) => c[col] && !normalizeText(c[col]).startsWith('TOTAL'))
+              .map((col, idx) => ({ col, ...buildDayNameMeta(c[col], idx) }));
+          }
           continue;
         }
-        if (aNorm.startsWith('TOTAL DEL TORNEO')) {
+        if (aNorm.startsWith('TOTAL DEL TORNEO') || aNorm.startsWith('TOTAL GENERAL')) {
+          if (isMatrixResumen && matrixDayCols.length > 0) {
+            for (const dc of matrixDayCols) {
+              parsedDays.push({
+                id: dc.id,
+                dayNumber: dc.dayNumber,
+                label: dc.label,
+                shortLabel: dc.shortLabel,
+                fullDate: dc.fullDate,
+                plannedBouts: Number(c[dc.col]) || 0,
+                program: ''
+              });
+            }
+          }
           inDivTable = false;
           continue;
         }
@@ -522,8 +663,40 @@
           inDayTable = false;
           continue;
         }
+        if (isMatrixResumen && aNorm.includes('MATUTINA')) {
+          for (const dc of matrixDayCols) morningCounts[dc.id] = Number(c[dc.col]) || 0;
+          continue;
+        }
+        if (isMatrixResumen && aNorm.includes('VESPERTINA')) {
+          for (const dc of matrixDayCols) afternoonCounts[dc.id] = Number(c[dc.col]) || 0;
+          continue;
+        }
 
-        if (inDivTable && c.B) {
+        if (inDivTable && isMatrixResumen && c.A) {
+          const parts = c.A.split('·').map((s) => s.trim());
+          const tabId = parts[0];
+          const labelPart = (parts.slice(1).join(' · ') || '').replace(/\s*\((?:Round Robin|Grp\+PO)\)\s*/gi, '').trim();
+          const isPlayoff = /GRP\+PO/i.test(c.A);
+          const boxersNum = Number(c.B) || 0;
+          const totalNum = Number(c.I) || matrixDayCols.reduce((s, dc) => s + (Number(c[dc.col]) || 0), 0);
+          const activeIndices = matrixDayCols
+            .map((dc, idx) => (Number(c[dc.col]) > 0 ? idx : -1))
+            .filter((idx) => idx >= 0);
+          const lastActiveIdx = activeIndices.length > 0 ? activeIndices[activeIndices.length - 1] : -1;
+          const activeDays = activeIndices.map((idx) => matrixDayCols[idx].shortDay);
+          const restDays = matrixDayCols
+            .filter((dc, idx) => idx < lastActiveIdx && !(Number(c[dc.col]) > 0))
+            .map((dc) => dc.shortDay);
+          divMetaByTab.set(tabId, {
+            name: labelPart ? `${tabId} kg ${labelPart}` : `${tabId} kg`,
+            system: isPlayoff ? '2 Grupos + Finales' : 'Todos contra todos',
+            boxerCount: boxersNum,
+            totalBouts: totalNum,
+            boutsPerAthlete: isPlayoff ? '2-3 grp + Finales' : `${Math.max(1, boxersNum - 1)} peleas`,
+            combatDaysSummary: activeDays.join(', '),
+            restDaysSummary: restDays.join(', ')
+          });
+        } else if (inDivTable && c.B) {
           divMetaByTab.set(c.B.trim(), {
             name: c.A.trim(),
             system: (c.C || '').trim(),
@@ -551,6 +724,20 @@
       }
 
       if (parsedDays.length > 0) {
+        if (isMatrixResumen) {
+          for (const d of parsedDays) {
+            const mCnt = morningCounts[d.id] || 0;
+            const aCnt = afternoonCounts[d.id] || 0;
+            if (!d.plannedBouts && (mCnt > 0 || aCnt > 0)) {
+              d.plannedBouts = mCnt + aCnt;
+            }
+            if (mCnt === 0 && aCnt > 0) {
+              d.program = `Función única (15:00 hrs): ${aCnt} peleas`;
+            } else if (mCnt > 0 || aCnt > 0) {
+              d.program = `Sesión 1 (12:00 hrs): ${mCnt} peleas | Sesión 2 (17:00 hrs): ${aCnt} peleas`;
+            }
+          }
+        }
         competitionDays = parsedDays;
       }
     }
@@ -558,7 +745,9 @@
     const divisions = [];
     const results = {};
 
-    const divisionSheetNames = orderedSheetNames.filter((n) => n !== 'Resumen_General');
+    const divisionSheetNames = orderedSheetNames.filter(
+      (n) => n !== 'Resumen_General' && n !== 'Programa_Diario'
+    );
     for (const sheetName of divisionSheetNames) {
       const rowsMap = sheetRowsByName.get(sheetName);
       if (!rowsMap) continue;
@@ -573,14 +762,30 @@
       throw new Error('No se detectaron hojas de categorías válidas en el archivo Excel.');
     }
 
+    // Backfill day plannedBouts if Excel formulas had empty cached values
+    for (const day of competitionDays) {
+      const actualDayBouts = divisions.reduce(
+        (sum, d) => sum + d.jornadas.filter((j) => j.dayId === day.id).reduce((s, j) => s + j.bouts.length, 0),
+        0
+      );
+      if (!day.plannedBouts || actualDayBouts > 0) {
+        day.plannedBouts = actualDayBouts;
+      }
+    }
+
     const totalBoxers = divisions.reduce((s, d) => s + d.groups.reduce((gs, g) => gs + g.boxers.length, 0), 0);
     const totalBouts = divisions.reduce((s, d) => s + d.jornadas.reduce((js, j) => js + j.bouts.length, 0), 0);
+    const closingDayId = competitionDays[competitionDays.length - 1]?.id;
+    const finalsOnClosingDay = closingDayId
+      ? divisions.filter((d) => d.jornadas.some((j) => j.isClosing && j.dayId === closingDayId)).length
+      : 0;
     meta.totals = {
       ...meta.totals,
       divisions: divisions.length,
       boxers: totalBoxers,
       bouts: totalBouts,
-      days: competitionDays.length
+      days: competitionDays.length,
+      finalsOnClosingDay
     };
 
     return {
