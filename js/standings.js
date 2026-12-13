@@ -8,8 +8,16 @@
     'DD (3-2)': 1
   };
 
+  function isDoubleWalkover(result) {
+    return Boolean(result && (result.winner === 'none' || result.method === 'DWO'));
+  }
+
+  function isResultCompleted(result) {
+    return Boolean(result && (isDoubleWalkover(result) || result.winner));
+  }
+
   function getBoutWinnerName(bout, result, resolvedRed, resolvedBlue) {
-    if (!result || !result.winner) return null;
+    if (!result || !result.winner || isDoubleWalkover(result)) return null;
     if (result.winner === 'red') return resolvedRed || bout.red || null;
     if (result.winner === 'blue') return resolvedBlue || bout.blue || null;
     return result.winner;
@@ -46,7 +54,7 @@
 
     for (const bout of groupBouts) {
       const result = resultsMap[bout.id];
-      if (!result || !result.winner) continue;
+      if (!result || !result.winner || isDoubleWalkover(result)) continue;
       const winnerName = getBoutWinnerName(bout, result, bout.red, bout.blue);
       if (!winnerName) continue;
       const loserName = winnerName === bout.red ? bout.blue : winnerName === bout.blue ? bout.red : null;
@@ -117,7 +125,21 @@
 
     for (const bout of groupBouts) {
       const result = resultsMap[bout.id];
-      if (!result || !result.winner) continue;
+      if (!result) continue;
+      if (isDoubleWalkover(result)) {
+        const redStats = statsByName.get(bout.red);
+        const blueStats = statsByName.get(bout.blue);
+        if (redStats) {
+          redStats.played += 1;
+          redStats.losses += 1;
+        }
+        if (blueStats) {
+          blueStats.played += 1;
+          blueStats.losses += 1;
+        }
+        continue;
+      }
+      if (!result.winner) continue;
       const winnerName = getBoutWinnerName(bout, result, bout.red, bout.blue);
       if (!winnerName || !statsByName.has(winnerName)) continue;
       const loserName = winnerName === bout.red ? bout.blue : winnerName === bout.blue ? bout.red : null;
@@ -227,7 +249,7 @@
 
     for (const group of division.groups) {
       const groupBouts = allBouts.filter((b) => b.group === group.id);
-      const completedCount = groupBouts.filter((b) => activeResults[b.id] && activeResults[b.id].winner).length;
+      const completedCount = groupBouts.filter((b) => isResultCompleted(activeResults[b.id])).length;
       groupCompleted[group.id] = {
         completed: completedCount,
         total: groupBouts.length,
@@ -300,9 +322,13 @@
         }
 
         const result = activeResults[bout.id] || null;
-        const winnerName = getBoutWinnerName(bout, result, redMeta.isPlaceholder ? null : red, blueMeta.isPlaceholder ? null : blue);
-        const winnerSide =
-          result && result.winner === 'red'
+        const isDwo = isDoubleWalkover(result);
+        const winnerName = isDwo
+          ? null
+          : getBoutWinnerName(bout, result, redMeta.isPlaceholder ? null : red, blueMeta.isPlaceholder ? null : blue);
+        const winnerSide = isDwo
+          ? 'none'
+          : result && result.winner === 'red'
             ? 'red'
             : result && result.winner === 'blue'
             ? 'blue'
@@ -328,8 +354,9 @@
           winnerName,
           winnerSide,
           winnerState,
-          method: result?.method || null,
-          isCompleted: Boolean(winnerName)
+          method: result?.method || (isDwo ? 'DWO' : null),
+          isDoubleWalkover: isDwo,
+          isCompleted: Boolean(winnerName || isDwo)
         };
         resolvedBoutsById[bout.id] = resolved;
         return resolved;

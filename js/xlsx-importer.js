@@ -151,6 +151,7 @@
   function normalizeMethod(rawMethod) {
     const m = normalizeText(rawMethod);
     if (!m) return '';
+    if (m === 'DWO' || m === 'DOB. W.O.' || m === 'DOB W.O.' || m === 'DOBLE W.O.' || m === 'DOBLE WO' || m === 'DOUBLE WO' || m === 'DOUBLE W.O.') return 'DWO';
     if (m === 'WO' || m === 'W.O' || m === 'W.O.') return 'W.O.';
     if (m === 'RSC-I' || m === 'RSCI' || m === 'RSC I' || m === 'RSC-INJURY') return 'RSC';
     if (m.includes('5-0') || m === 'DU' || m === 'WP 5-0') return 'DU (5-0)';
@@ -417,7 +418,9 @@
             };
             blockBouts.push(boutObj);
 
-            if (winnerRaw) {
+            if (methodRaw === 'DWO') {
+              results[boutId] = { winner: 'none', method: 'DWO' };
+            } else if (winnerRaw) {
               const wNorm = normalizeText(winnerRaw);
               let winnerVal = winnerRaw.trim();
               if (wNorm === 'ROJA' || wNorm === 'ESQUINA ROJA') {
@@ -448,7 +451,9 @@
               blueState
             });
 
-            if (winnerRaw) {
+            if (methodRaw === 'DWO') {
+              results[boutId] = { winner: 'none', method: 'DWO' };
+            } else if (winnerRaw) {
               const wNorm = normalizeText(winnerRaw);
               let winnerSide = null;
               if (wNorm === 'ROJA' || wNorm === 'ESQUINA ROJA' || wNorm === normalizeText(red)) {

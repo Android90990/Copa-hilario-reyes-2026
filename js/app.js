@@ -626,17 +626,27 @@
 
     let resultHtml = `<span class="badge badge-slate">Por pelear</span>`;
     if (bout.isCompleted) {
-      const sideBadge =
-        bout.winnerSide === 'red'
-          ? '<span class="badge badge-red-corner">Ganó Roja</span>'
-          : '<span class="badge badge-blue-corner">Ganó Azul</span>';
-      resultHtml = `
-        <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;">
-          ${sideBadge}
-          ${bout.method ? `<span class="badge badge-green">${escapeHtml(bout.method)}</span>` : ''}
-        </div>
-        <span style="font-size:0.78rem;font-weight:700;">${escapeHtml(bout.winnerName)}</span>
-      `;
+      if (bout.isDoubleWalkover || bout.winnerSide === 'none') {
+        resultHtml = `
+          <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;">
+            <span class="badge badge-slate">Doble W.O.</span>
+            <span class="badge badge-slate">${escapeHtml(bout.method || 'DWO')}</span>
+          </div>
+          <span style="font-size:0.78rem;font-weight:700;color:var(--text-muted);">0 pts ambos</span>
+        `;
+      } else {
+        const sideBadge =
+          bout.winnerSide === 'red'
+            ? '<span class="badge badge-red-corner">Ganó Roja</span>'
+            : '<span class="badge badge-blue-corner">Ganó Azul</span>';
+        resultHtml = `
+          <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;">
+            ${sideBadge}
+            ${bout.method ? `<span class="badge badge-green">${escapeHtml(bout.method)}</span>` : ''}
+          </div>
+          <span style="font-size:0.78rem;font-weight:700;">${escapeHtml(bout.winnerName)}</span>
+        `;
+      }
     } else if (state.adminMode) {
       resultHtml = canEdit
         ? `<span class="badge badge-gold">✎ Capturar resultado</span>`
@@ -878,7 +888,7 @@
           <li><strong>Esquina Roja vs Esquina Azul:</strong> Color asignado a cada boxeador en el ring.</li>
           <li><strong>DU (5-0):</strong> Decisión Unánime (los 5 jueces vieron ganar al mismo boxeador).</li>
           <li><strong>DD (4-1) / DD (3-2):</strong> Decisión Dividida (ganó por mayoría de jueces).</li>
-          <li><strong>KO / TKO / RSC / ABD / DQ:</strong> Pelea ganada antes de terminar los rounds. <strong>W.O.:</strong> Ganó porque el rival no se presentó.</li>
+          <li><strong>KO / TKO / RSC / ABD / DQ:</strong> Pelea ganada antes de terminar los rounds. <strong>W.O.:</strong> Ganó porque el rival no se presentó. <strong>DWO:</strong> Doble W.O. (ninguno se presentó, 0 pts ambos).</li>
         </ul>
       </div>
     `;
@@ -959,10 +969,16 @@
       const keyAB = `${b.red}__${b.blue}`;
       const keyBA = `${b.blue}__${b.red}`;
       if (b.isCompleted) {
-        const redWon = b.winnerSide === 'red';
-        const shortM = formatShortMethod(b.method);
-        cellLookup.set(keyAB, { won: redWon, method: shortM });
-        cellLookup.set(keyBA, { won: !redWon, method: shortM });
+        if (b.isDoubleWalkover || b.winnerSide === 'none') {
+          const shortM = formatShortMethod(b.method || 'DWO');
+          cellLookup.set(keyAB, { won: false, method: shortM });
+          cellLookup.set(keyBA, { won: false, method: shortM });
+        } else {
+          const redWon = b.winnerSide === 'red';
+          const shortM = formatShortMethod(b.method);
+          cellLookup.set(keyAB, { won: redWon, method: shortM });
+          cellLookup.set(keyBA, { won: !redWon, method: shortM });
+        }
       } else {
         const dayObj = DATA.COMPETITION_DAYS.find((d) => d.id === b.dayId);
         const shortDay = dayObj ? dayObj.shortLabel : '';
@@ -1299,10 +1315,17 @@
 
                 let statusHtml = `<span class="badge badge-slate">Por pelear</span>`;
                 if (b.isCompleted) {
-                  statusHtml = `
-                    <span class="badge ${b.winnerSide === 'red' ? 'badge-red-corner' : 'badge-blue-corner'}">${b.winnerSide === 'red' ? 'Ganó Roja' : 'Ganó Azul'}</span>
-                    ${b.method ? `<span class="badge badge-green">${escapeHtml(formatShortMethod(b.method))}</span>` : ''}
-                  `;
+                  if (b.isDoubleWalkover || b.winnerSide === 'none') {
+                    statusHtml = `
+                      <span class="badge badge-slate">Doble W.O.</span>
+                      <span class="badge badge-slate">${escapeHtml(formatShortMethod(b.method || 'DWO'))}</span>
+                    `;
+                  } else {
+                    statusHtml = `
+                      <span class="badge ${b.winnerSide === 'red' ? 'badge-red-corner' : 'badge-blue-corner'}">${b.winnerSide === 'red' ? 'Ganó Roja' : 'Ganó Azul'}</span>
+                      ${b.method ? `<span class="badge badge-green">${escapeHtml(formatShortMethod(b.method))}</span>` : ''}
+                    `;
+                  }
                 } else if (canEdit) {
                   statusHtml = `<span class="badge badge-gold">✎ Capturar</span>`;
                 }
@@ -1455,9 +1478,13 @@
               const sessionShort = b.session ? ` · ${b.session}` : '';
               let statusBadge = `<span class="badge badge-slate">${escapeHtml(b.dayLabel)}${escapeHtml(sessionShort)}</span>`;
               if (b.isCompleted) {
-                const won = b.winnerName === a.name;
-                const methodSuffix = b.method ? ` · ${formatShortMethod(b.method)}` : '';
-                statusBadge = `<span class="badge ${won ? 'badge-green' : 'badge-slate'}">${won ? 'Ganó' : 'Perdió'}${escapeHtml(methodSuffix)}</span>`;
+                if (b.isDoubleWalkover || b.winnerSide === 'none') {
+                  statusBadge = `<span class="badge badge-slate">Doble W.O. · DWO</span>`;
+                } else {
+                  const won = b.winnerName === a.name;
+                  const methodSuffix = b.method ? ` · ${formatShortMethod(b.method)}` : '';
+                  statusBadge = `<span class="badge ${won ? 'badge-green' : 'badge-slate'}">${won ? 'Ganó' : 'Perdió'}${escapeHtml(methodSuffix)}</span>`;
+                }
               }
               return `
                 <li>
@@ -1642,6 +1669,19 @@
     ).join('');
     methodSelect.value = bout.method || 'DU (5-0)';
 
+    const syncDwoState = () => {
+      const isDwo = methodSelect.value === 'DWO';
+      if (isDwo) {
+        redRadio.checked = false;
+        blueRadio.checked = false;
+      }
+      redRadio.required = !isDwo;
+      redRadio.disabled = isDwo;
+      blueRadio.disabled = isDwo;
+    };
+    methodSelect.onchange = syncDwoState;
+    syncDwoState();
+
     document.getElementById('modal-clear-btn').classList.toggle('hidden', !bout.isCompleted);
     document.getElementById('result-modal').classList.remove('hidden');
   }
@@ -1809,13 +1849,15 @@
       e.preventDefault();
       if (!state.modalBoutContext) return;
       const formData = new FormData(e.target);
-      const winnerSide = formData.get('winner');
       const method = formData.get('method');
+      const isDwo = method === 'DWO';
+      const winnerSide = isDwo ? 'none' : formData.get('winner');
       if (!winnerSide) return;
 
       const { bout } = state.modalBoutContext;
-      const winnerValue =
-        bout.group === 'PLAYOFF'
+      const winnerValue = isDwo
+        ? 'none'
+        : bout.group === 'PLAYOFF'
           ? winnerSide === 'red'
             ? bout.red
             : bout.blue

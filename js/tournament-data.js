@@ -127,6 +127,12 @@
       "label": "W.O. · Walkover (No cuenta detención)",
       "category": "wo",
       "cardDiff": 0
+    },
+    {
+      "code": "DWO",
+      "label": "DWO · Doble W.O. (0 pts ambos)",
+      "category": "wo",
+      "cardDiff": 0
     }
   ];
 
