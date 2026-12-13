@@ -2091,7 +2091,7 @@
             {
               "id": "70-SF1",
               "number": 76,
-              "phaseLabel": "Semifinal 1 · #72",
+              "phaseLabel": "Semifinal 1 · #76",
               "group": "PLAYOFF",
               "redPlaceholder": "1.º Lugar Grupo A",
               "bluePlaceholder": "2.º Lugar Grupo B",
@@ -2109,7 +2109,7 @@
             {
               "id": "70-SF2",
               "number": 77,
-              "phaseLabel": "Semifinal 2 · #73",
+              "phaseLabel": "Semifinal 2 · #77",
               "group": "PLAYOFF",
               "redPlaceholder": "1.º Lugar Grupo B",
               "bluePlaceholder": "2.º Lugar Grupo A",
@@ -2140,7 +2140,7 @@
             {
               "id": "70-FINAL",
               "number": 123,
-              "phaseLabel": "Gran Final · #126",
+              "phaseLabel": "Gran Final · #123",
               "group": "PLAYOFF",
               "redPlaceholder": "Ganador Semifinal 1",
               "bluePlaceholder": "Ganador Semifinal 2",
