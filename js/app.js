@@ -485,7 +485,7 @@
                 ? `<li><strong>Grupos y Finales (${escapeHtml(getPlayoffDivisionsLabel(DATA))}):</strong> Los 2 mejores del Grupo A y del Grupo B avanzan a Semifinales y Gran Final; el resto de las categorías se definen en todos contra todos.</li>`
                 : `<li><strong>Formato:</strong> Todas las categorías se disputan en todos contra todos.</li>`
             }
-            <li><strong>Horarios y orden:</strong> Dos sesiones diarias (<strong>12:00 hrs</strong> y <strong>17:00 hrs</strong>), excepto el <strong>domingo 13</strong> (función única a las <strong>15:00 hrs</strong>). Sábado 12 sigue el orden oficial del sorteo (Varonil primero, Femenil después); del domingo 13 al jueves 17 abre Femenil y continúa Varonil.</li>
+            <li><strong>Horarios y orden:</strong> Sábado 12 en dos sesiones (<strong>12:00 hrs</strong> y <strong>17:00 hrs</strong>, Varonil primero y Femenil después). Del <strong>domingo 13 al jueves 17</strong> en función única a las <strong>15:00 hrs</strong> (domingo 13: Femenil primero, Varonil después; lunes 14 a jueves 17: categorías intercaladas Femenil / Varonil).</li>
           </ul>
         </div>
       </div>
@@ -1293,10 +1293,12 @@
 
         const orderedSessions = Array.from(sessionsMap.keys()).sort((a, b) => getSessionRank(a) - getSessionRank(b));
         const dayScheduleHint =
-          isSunday(day) || (orderedSessions.length === 1 && /15:00/.test(orderedSessions[0]))
-            ? 'Función única: 15:00 hrs · Femenil primero, Varonil después'
-            : day.dayNumber === 1
+          day.dayNumber === 1
             ? 'Dos sesiones: 12:00 hrs y 17:00 hrs · Orden oficial del sorteo (Varonil primero, Femenil después)'
+            : isSunday(day)
+            ? 'Función única: 15:00 hrs · Femenil primero, Varonil después'
+            : orderedSessions.length === 1 && /15:00/.test(orderedSessions[0])
+            ? 'Función única: 15:00 hrs · Categorías intercaladas (Femenil / Varonil)'
             : orderedSessions.some((s) => /12:00|17:00/.test(s))
             ? 'Dos sesiones: 12:00 hrs y 17:00 hrs · Femenil primero, Varonil después'
             : day.program || 'Horario oficial de la jornada';
@@ -1397,7 +1399,7 @@
         <div class="section-header">
           <div>
             <h2 class="section-title">Horarios y Programa de Peleas</h2>
-            <p class="section-subtitle">Consulta qué día y a qué hora sube cada boxeador al ring. Dos sesiones diarias (12:00 hrs y 17:00 hrs), excepto el domingo 13 (función única 15:00 hrs).</p>
+            <p class="section-subtitle">Consulta qué día y a qué hora sube cada boxeador al ring. Sábado 12 con dos sesiones (12:00 y 17:00 hrs); del domingo 13 al jueves 17 en función única a las 15:00 hrs.</p>
           </div>
         </div>
         <div class="filter-bar" style="margin-bottom:0;">
@@ -1422,9 +1424,9 @@
         <div class="footnote-box">
           <strong>Sobre los horarios y el orden de función:</strong>
           <ul class="footnote-list">
-            <li><strong>Sesiones regulares (sáb, lun, mar, mié y jue):</strong> 12:00 hrs (Sesión 1) y 17:00 hrs (Sesión 2).</li>
-            <li><strong>Domingo 13 de diciembre:</strong> Función única a las <strong>15:00 hrs</strong>.</li>
-            <li><strong>Orden en el ring:</strong> Sábado 12 sigue el orden oficial del sorteo (Varonil primero, Femenil después); del domingo 13 al jueves 17 abre Femenil y continúa Varonil.</li>
+            <li><strong>Sábado 12 de diciembre:</strong> Dos sesiones — <strong>12:00 hrs</strong> (Sesión 1) y <strong>17:00 hrs</strong> (Sesión 2), Varonil primero y Femenil después.</li>
+            <li><strong>Domingo 13 de diciembre:</strong> Función única a las <strong>15:00 hrs</strong> (Femenil primero, Varonil después).</li>
+            <li><strong>Lunes 14 al jueves 17 de diciembre:</strong> Función única a las <strong>15:00 hrs</strong> con categorías intercaladas (Femenil / Varonil).</li>
           </ul>
         </div>
       </div>

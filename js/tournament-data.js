@@ -42,7 +42,7 @@
       "shortLabel": "Lun 14 Dic",
       "fullDate": "Lunes 14 de Diciembre",
       "plannedBouts": 22,
-      "program": "Sesión 1 (12:00 hrs): 11 peleas | Sesión 2 (17:00 hrs): 11 peleas · Cierre de grupos 70 kg"
+      "program": "Función única (15:00 hrs): 22 peleas · Categorías intercaladas (Femenil / Varonil) · Cierre de grupos 70 kg"
     },
     {
       "id": "2026-12-15",
@@ -51,7 +51,7 @@
       "shortLabel": "Mar 15 Dic",
       "fullDate": "Martes 15 de Diciembre",
       "plannedBouts": 17,
-      "program": "Sesión 1 (12:00 hrs): 8 peleas (incluye Semifinales 70 kg) | Sesión 2 (17:00 hrs): 9 peleas"
+      "program": "Función única (15:00 hrs): 17 peleas · Categorías intercaladas (Femenil / Varonil) · Incluye Semifinales 70 kg"
     },
     {
       "id": "2026-12-16",
@@ -60,7 +60,7 @@
       "shortLabel": "Mié 16 Dic",
       "fullDate": "Miércoles 16 de Diciembre",
       "plannedBouts": 25,
-      "program": "Sesión 1 (12:00 hrs): 14 peleas | Sesión 2 (17:00 hrs): 11 peleas · 4 finales Round Robin (W51, W60, W70 y 65 kg)"
+      "program": "Función única (15:00 hrs): 25 peleas · Categorías intercaladas (Femenil / Varonil) · 4 finales Round Robin (W51, W60, W70 y 65 kg)"
     },
     {
       "id": "2026-12-17",
@@ -69,7 +69,7 @@
       "shortLabel": "Jue 17 Dic",
       "fullDate": "Jueves 17 de Diciembre",
       "plannedBouts": 21,
-      "program": "Gran Cierre: 1 Final Playoff (70 kg) + 9 Finales Round Robin (10 campeones) · 12:00 hrs (11) y 17:00 hrs (10)"
+      "program": "Gran Cierre · Función única (15:00 hrs): 21 peleas intercaladas · 1 Final Playoff (70 kg) + 9 Finales Round Robin (10 campeones)"
     }
   ];
 
@@ -208,9 +208,9 @@
         {
           "id": "W51-J2",
           "number": 2,
-          "title": "JORNADA 2 · Lunes 14 de Diciembre (12:00 hrs)",
+          "title": "JORNADA 2 · Lunes 14 de Diciembre (15:00 hrs)",
           "dayId": "2026-12-14",
-          "session": "12:00 hrs",
+          "session": "15:00 hrs",
           "note": "",
           "isClosing": false,
           "resting": null,
@@ -238,9 +238,9 @@
         {
           "id": "W51-J3",
           "number": 3,
-          "title": "JORNADA 3 (CIERRE) · Miércoles 16 de Diciembre (12:00 hrs)",
+          "title": "JORNADA 3 (CIERRE) · Miércoles 16 de Diciembre (15:00 hrs)",
           "dayId": "2026-12-16",
-          "session": "12:00 hrs",
+          "session": "15:00 hrs",
           "note": "Cierre de categoría",
           "isClosing": true,
           "resting": null,
@@ -342,16 +342,16 @@
         {
           "id": "W54-J2",
           "number": 2,
-          "title": "JORNADA 2 · Lunes 14 de Diciembre (17:00 hrs)",
+          "title": "JORNADA 2 · Lunes 14 de Diciembre (15:00 hrs)",
           "dayId": "2026-12-14",
-          "session": "17:00 hrs",
+          "session": "15:00 hrs",
           "note": "",
           "isClosing": false,
           "resting": "TABATA ALEXANDRA MORALES (MOR)",
           "bouts": [
             {
-              "id": "W54-57",
-              "number": 57,
+              "id": "W54-51",
+              "number": 51,
               "group": "GENERAL",
               "red": "INGRID GOMEZ",
               "redState": "CDMX",
@@ -359,8 +359,8 @@
               "blueState": "JAL"
             },
             {
-              "id": "W54-58",
-              "number": 58,
+              "id": "W54-52",
+              "number": 52,
               "group": "GENERAL",
               "red": "AMY MARTINEZ",
               "redState": "CDMX",
@@ -372,9 +372,9 @@
         {
           "id": "W54-J3",
           "number": 3,
-          "title": "JORNADA 3 · Martes 15 de Diciembre (12:00 hrs)",
+          "title": "JORNADA 3 · Martes 15 de Diciembre (15:00 hrs)",
           "dayId": "2026-12-15",
-          "session": "12:00 hrs",
+          "session": "15:00 hrs",
           "note": "",
           "isClosing": false,
           "resting": "INGRID GOMEZ (CDMX)",
@@ -402,16 +402,16 @@
         {
           "id": "W54-J4",
           "number": 4,
-          "title": "JORNADA 4 · Miércoles 16 de Diciembre (17:00 hrs)",
+          "title": "JORNADA 4 · Miércoles 16 de Diciembre (15:00 hrs)",
           "dayId": "2026-12-16",
-          "session": "17:00 hrs",
+          "session": "15:00 hrs",
           "note": "",
           "isClosing": false,
           "resting": "AMY MARTINEZ (CDMX)",
           "bouts": [
             {
-              "id": "W54-99",
-              "number": 99,
+              "id": "W54-90",
+              "number": 90,
               "group": "GENERAL",
               "red": "LUZ ADRIANA CAÑEDO",
               "redState": "MOR",
@@ -419,8 +419,8 @@
               "blueState": "CDMX"
             },
             {
-              "id": "W54-100",
-              "number": 100,
+              "id": "W54-91",
+              "number": 91,
               "group": "GENERAL",
               "red": "ARIADNA GIL",
               "redState": "JAL",
@@ -432,9 +432,9 @@
         {
           "id": "W54-J5",
           "number": 5,
-          "title": "JORNADA 5 (CIERRE) · Jueves 17 de Diciembre (12:00 hrs)",
+          "title": "JORNADA 5 (CIERRE) · Jueves 17 de Diciembre (15:00 hrs)",
           "dayId": "2026-12-17",
-          "session": "12:00 hrs",
+          "session": "15:00 hrs",
           "note": "Cierre de categoría",
           "isClosing": true,
           "resting": "LUZ ADRIANA CAÑEDO (MOR)",
@@ -588,16 +588,16 @@
         {
           "id": "W57-J3",
           "number": 3,
-          "title": "JORNADA 3 · Martes 15 de Diciembre (17:00 hrs)",
+          "title": "JORNADA 3 · Martes 15 de Diciembre (15:00 hrs)",
           "dayId": "2026-12-15",
-          "session": "17:00 hrs",
+          "session": "15:00 hrs",
           "note": "",
           "isClosing": false,
           "resting": null,
           "bouts": [
             {
-              "id": "W57-76",
-              "number": 76,
+              "id": "W57-73",
+              "number": 73,
               "group": "GENERAL",
               "red": "DEVANY ESTEPHANIA EGUIA",
               "redState": "NL",
@@ -605,8 +605,8 @@
               "blueState": "SIN"
             },
             {
-              "id": "W57-77",
-              "number": 77,
+              "id": "W57-74",
+              "number": 74,
               "group": "GENERAL",
               "red": "TITA REYES",
               "redState": "EMEX",
@@ -614,8 +614,8 @@
               "blueState": "CDMX"
             },
             {
-              "id": "W57-78",
-              "number": 78,
+              "id": "W57-75",
+              "number": 75,
               "group": "GENERAL",
               "red": "DEVANY RAMIREZ",
               "redState": "MICH",
@@ -627,16 +627,16 @@
         {
           "id": "W57-J4",
           "number": 4,
-          "title": "JORNADA 4 · Miércoles 16 de Diciembre (12:00 hrs)",
+          "title": "JORNADA 4 · Miércoles 16 de Diciembre (15:00 hrs)",
           "dayId": "2026-12-16",
-          "session": "12:00 hrs",
+          "session": "15:00 hrs",
           "note": "",
           "isClosing": false,
           "resting": null,
           "bouts": [
             {
-              "id": "W57-87",
-              "number": 87,
+              "id": "W57-95",
+              "number": 95,
               "group": "GENERAL",
               "red": "MICHELLE ACOSTA",
               "redState": "SIN",
@@ -644,8 +644,8 @@
               "blueState": "CDMX"
             },
             {
-              "id": "W57-88",
-              "number": 88,
+              "id": "W57-96",
+              "number": 96,
               "group": "GENERAL",
               "red": "DEVANY ESTEPHANIA EGUIA",
               "redState": "NL",
@@ -653,8 +653,8 @@
               "blueState": "TLAX"
             },
             {
-              "id": "W57-89",
-              "number": 89,
+              "id": "W57-97",
+              "number": 97,
               "group": "GENERAL",
               "red": "DEVANY RAMIREZ",
               "redState": "MICH",
@@ -666,16 +666,16 @@
         {
           "id": "W57-J5",
           "number": 5,
-          "title": "JORNADA 5 (CIERRE) · Jueves 17 de Diciembre (12:00 hrs)",
+          "title": "JORNADA 5 (CIERRE) · Jueves 17 de Diciembre (15:00 hrs)",
           "dayId": "2026-12-17",
-          "session": "12:00 hrs",
+          "session": "15:00 hrs",
           "note": "Cierre de categoría",
           "isClosing": true,
           "resting": null,
           "bouts": [
             {
-              "id": "W57-112",
-              "number": 112,
+              "id": "W57-115",
+              "number": 115,
               "group": "GENERAL",
               "red": "PALOMA PEREZ",
               "redState": "TLAX",
@@ -683,8 +683,8 @@
               "blueState": "SIN"
             },
             {
-              "id": "W57-113",
-              "number": 113,
+              "id": "W57-116",
+              "number": 116,
               "group": "GENERAL",
               "red": "GUADALUPE SHERLYN TORRES",
               "redState": "CDMX",
@@ -692,8 +692,8 @@
               "blueState": "MICH"
             },
             {
-              "id": "W57-114",
-              "number": 114,
+              "id": "W57-117",
+              "number": 117,
               "group": "GENERAL",
               "red": "DEVANY ESTEPHANIA EGUIA",
               "redState": "NL",
@@ -775,16 +775,16 @@
         {
           "id": "W60-J2",
           "number": 2,
-          "title": "JORNADA 2 · Lunes 14 de Diciembre (12:00 hrs)",
+          "title": "JORNADA 2 · Lunes 14 de Diciembre (15:00 hrs)",
           "dayId": "2026-12-14",
-          "session": "12:00 hrs",
+          "session": "15:00 hrs",
           "note": "",
           "isClosing": false,
           "resting": null,
           "bouts": [
             {
-              "id": "W60-48",
-              "number": 48,
+              "id": "W60-55",
+              "number": 55,
               "group": "GENERAL",
               "red": "MARIA ISABEL SAAVEDRA",
               "redState": "CHIH",
@@ -792,8 +792,8 @@
               "blueState": "NL"
             },
             {
-              "id": "W60-49",
-              "number": 49,
+              "id": "W60-56",
+              "number": 56,
               "group": "GENERAL",
               "red": "DULCE GOMEZ",
               "redState": "CDMX",
@@ -805,16 +805,16 @@
         {
           "id": "W60-J3",
           "number": 3,
-          "title": "JORNADA 3 (CIERRE) · Miércoles 16 de Diciembre (17:00 hrs)",
+          "title": "JORNADA 3 (CIERRE) · Miércoles 16 de Diciembre (15:00 hrs)",
           "dayId": "2026-12-16",
-          "session": "17:00 hrs",
+          "session": "15:00 hrs",
           "note": "Cierre de categoría",
           "isClosing": true,
           "resting": null,
           "bouts": [
             {
-              "id": "W60-101",
-              "number": 101,
+              "id": "W60-100",
+              "number": 100,
               "group": "GENERAL",
               "red": "PAULA JAZMIN HERNANDEZ",
               "redState": "NL",
@@ -822,8 +822,8 @@
               "blueState": "CDMX"
             },
             {
-              "id": "W60-102",
-              "number": 102,
+              "id": "W60-101",
+              "number": 101,
               "group": "GENERAL",
               "red": "DULCE GOMEZ",
               "redState": "CDMX",
@@ -939,16 +939,16 @@
         {
           "id": "W65-J3",
           "number": 3,
-          "title": "JORNADA 3 · Martes 15 de Diciembre (12:00 hrs)",
+          "title": "JORNADA 3 · Martes 15 de Diciembre (15:00 hrs)",
           "dayId": "2026-12-15",
-          "session": "12:00 hrs",
+          "session": "15:00 hrs",
           "note": "",
           "isClosing": false,
           "resting": "DARIANNE HERNANDEZ (SLP)",
           "bouts": [
             {
-              "id": "W65-70",
-              "number": 70,
+              "id": "W65-78",
+              "number": 78,
               "group": "GENERAL",
               "red": "ALEXA TZUC",
               "redState": "YUC",
@@ -956,8 +956,8 @@
               "blueState": "SLP"
             },
             {
-              "id": "W65-71",
-              "number": 71,
+              "id": "W65-79",
+              "number": 79,
               "group": "GENERAL",
               "red": "CARLA MUÑOZ",
               "redState": "JAL",
@@ -969,16 +969,16 @@
         {
           "id": "W65-J4",
           "number": 4,
-          "title": "JORNADA 4 · Miércoles 16 de Diciembre (12:00 hrs)",
+          "title": "JORNADA 4 · Miércoles 16 de Diciembre (15:00 hrs)",
           "dayId": "2026-12-16",
-          "session": "12:00 hrs",
+          "session": "15:00 hrs",
           "note": "",
           "isClosing": false,
           "resting": "DORA PAOLA ROSALES (SLP)",
           "bouts": [
             {
-              "id": "W65-90",
-              "number": 90,
+              "id": "W65-104",
+              "number": 104,
               "group": "GENERAL",
               "red": "SUZETH RAMIREZ",
               "redState": "CHIH",
@@ -986,8 +986,8 @@
               "blueState": "SLP"
             },
             {
-              "id": "W65-91",
-              "number": 91,
+              "id": "W65-105",
+              "number": 105,
               "group": "GENERAL",
               "red": "CARLA MUÑOZ",
               "redState": "JAL",
@@ -999,16 +999,16 @@
         {
           "id": "W65-J5",
           "number": 5,
-          "title": "JORNADA 5 (CIERRE) · Jueves 17 de Diciembre (12:00 hrs)",
+          "title": "JORNADA 5 (CIERRE) · Jueves 17 de Diciembre (15:00 hrs)",
           "dayId": "2026-12-17",
-          "session": "12:00 hrs",
+          "session": "15:00 hrs",
           "note": "Cierre de categoría",
           "isClosing": true,
           "resting": "SUZETH RAMIREZ (CHIH)",
           "bouts": [
             {
-              "id": "W65-115",
-              "number": 115,
+              "id": "W65-121",
+              "number": 121,
               "group": "GENERAL",
               "red": "CARLA MUÑOZ",
               "redState": "JAL",
@@ -1016,8 +1016,8 @@
               "blueState": "SLP"
             },
             {
-              "id": "W65-116",
-              "number": 116,
+              "id": "W65-122",
+              "number": 122,
               "group": "GENERAL",
               "red": "DARIANNE HERNANDEZ",
               "redState": "SLP",
@@ -1099,16 +1099,16 @@
         {
           "id": "W70-J2",
           "number": 2,
-          "title": "JORNADA 2 · Lunes 14 de Diciembre (17:00 hrs)",
+          "title": "JORNADA 2 · Lunes 14 de Diciembre (15:00 hrs)",
           "dayId": "2026-12-14",
-          "session": "17:00 hrs",
+          "session": "15:00 hrs",
           "note": "",
           "isClosing": false,
           "resting": null,
           "bouts": [
             {
-              "id": "W70-59",
-              "number": 59,
+              "id": "W70-60",
+              "number": 60,
               "group": "GENERAL",
               "red": "NAHOMI ESPARZA",
               "redState": "ZAC",
@@ -1116,8 +1116,8 @@
               "blueState": "YUC"
             },
             {
-              "id": "W70-60",
-              "number": 60,
+              "id": "W70-61",
+              "number": 61,
               "group": "GENERAL",
               "red": "SIOMARA LIZETH FIGUEROA",
               "redState": "EMEX",
@@ -1129,16 +1129,16 @@
         {
           "id": "W70-J3",
           "number": 3,
-          "title": "JORNADA 3 (CIERRE) · Miércoles 16 de Diciembre (12:00 hrs)",
+          "title": "JORNADA 3 (CIERRE) · Miércoles 16 de Diciembre (15:00 hrs)",
           "dayId": "2026-12-16",
-          "session": "12:00 hrs",
+          "session": "15:00 hrs",
           "note": "Cierre de categoría",
           "isClosing": true,
           "resting": null,
           "bouts": [
             {
-              "id": "W70-92",
-              "number": 92,
+              "id": "W70-108",
+              "number": 108,
               "group": "GENERAL",
               "red": "CLARA GODOY",
               "redState": "YUC",
@@ -1146,8 +1146,8 @@
               "blueState": "VER"
             },
             {
-              "id": "W70-93",
-              "number": 93,
+              "id": "W70-109",
+              "number": 109,
               "group": "GENERAL",
               "red": "SIOMARA LIZETH FIGUEROA",
               "redState": "EMEX",
@@ -1229,16 +1229,16 @@
         {
           "id": "W75-J2",
           "number": 2,
-          "title": "JORNADA 2 · Lunes 14 de Diciembre (12:00 hrs)",
+          "title": "JORNADA 2 · Lunes 14 de Diciembre (15:00 hrs)",
           "dayId": "2026-12-14",
-          "session": "12:00 hrs",
+          "session": "15:00 hrs",
           "note": "",
           "isClosing": false,
           "resting": null,
           "bouts": [
             {
-              "id": "W75-50",
-              "number": 50,
+              "id": "W75-64",
+              "number": 64,
               "group": "GENERAL",
               "red": "EMILIA QUINTANA",
               "redState": "GTO",
@@ -1246,8 +1246,8 @@
               "blueState": "COAH"
             },
             {
-              "id": "W75-51",
-              "number": 51,
+              "id": "W75-65",
+              "number": 65,
               "group": "GENERAL",
               "red": "FRIDA KARELI ACOSTA",
               "redState": "CHIH",
@@ -1259,16 +1259,16 @@
         {
           "id": "W75-J3",
           "number": 3,
-          "title": "JORNADA 3 (CIERRE) · Jueves 17 de Diciembre (17:00 hrs)",
+          "title": "JORNADA 3 (CIERRE) · Jueves 17 de Diciembre (15:00 hrs)",
           "dayId": "2026-12-17",
-          "session": "17:00 hrs",
+          "session": "15:00 hrs",
           "note": "Cierre de categoría",
           "isClosing": true,
           "resting": null,
           "bouts": [
             {
-              "id": "W75-121",
-              "number": 121,
+              "id": "W75-124",
+              "number": 124,
               "group": "GENERAL",
               "red": "JOYCELYN GARCIA",
               "redState": "COAH",
@@ -1276,8 +1276,8 @@
               "blueState": "JAL"
             },
             {
-              "id": "W75-122",
-              "number": 122,
+              "id": "W75-125",
+              "number": 125,
               "group": "GENERAL",
               "red": "FRIDA KARELI ACOSTA",
               "redState": "CHIH",
@@ -1415,16 +1415,16 @@
         {
           "id": "55-J3",
           "number": 3,
-          "title": "JORNADA 3 · Martes 15 de Diciembre (17:00 hrs)",
+          "title": "JORNADA 3 · Martes 15 de Diciembre (15:00 hrs)",
           "dayId": "2026-12-15",
-          "session": "17:00 hrs",
+          "session": "15:00 hrs",
           "note": "",
           "isClosing": false,
           "resting": null,
           "bouts": [
             {
-              "id": "55-79",
-              "number": 79,
+              "id": "55-70",
+              "number": 70,
               "group": "GENERAL",
               "red": "SANDRO GAEL HERNANDEZ",
               "redState": "EMEX",
@@ -1432,8 +1432,8 @@
               "blueState": "EMEX"
             },
             {
-              "id": "55-80",
-              "number": 80,
+              "id": "55-71",
+              "number": 71,
               "group": "GENERAL",
               "red": "CHRISTOPHER SANTOS",
               "redState": "EMEX",
@@ -1441,8 +1441,8 @@
               "blueState": "OAX"
             },
             {
-              "id": "55-81",
-              "number": 81,
+              "id": "55-72",
+              "number": 72,
               "group": "GENERAL",
               "red": "FRANCISCO NEVARES",
               "redState": "SON",
@@ -1454,16 +1454,16 @@
         {
           "id": "55-J4",
           "number": 4,
-          "title": "JORNADA 4 · Miércoles 16 de Diciembre (12:00 hrs)",
+          "title": "JORNADA 4 · Miércoles 16 de Diciembre (15:00 hrs)",
           "dayId": "2026-12-16",
-          "session": "12:00 hrs",
+          "session": "15:00 hrs",
           "note": "",
           "isClosing": false,
           "resting": null,
           "bouts": [
             {
-              "id": "55-94",
-              "number": 94,
+              "id": "55-87",
+              "number": 87,
               "group": "GENERAL",
               "red": "BIONGIL MEZA",
               "redState": "EMEX",
@@ -1471,8 +1471,8 @@
               "blueState": "OAX"
             },
             {
-              "id": "55-95",
-              "number": 95,
+              "id": "55-88",
+              "number": 88,
               "group": "GENERAL",
               "red": "SANDRO GAEL HERNANDEZ",
               "redState": "EMEX",
@@ -1480,8 +1480,8 @@
               "blueState": "COL"
             },
             {
-              "id": "55-96",
-              "number": 96,
+              "id": "55-89",
+              "number": 89,
               "group": "GENERAL",
               "red": "FRANCISCO NEVARES",
               "redState": "SON",
@@ -1493,16 +1493,16 @@
         {
           "id": "55-J5",
           "number": 5,
-          "title": "JORNADA 5 (CIERRE) · Jueves 17 de Diciembre (12:00 hrs)",
+          "title": "JORNADA 5 (CIERRE) · Jueves 17 de Diciembre (15:00 hrs)",
           "dayId": "2026-12-17",
-          "session": "12:00 hrs",
+          "session": "15:00 hrs",
           "note": "Cierre de categoría",
           "isClosing": true,
           "resting": null,
           "bouts": [
             {
-              "id": "55-117",
-              "number": 117,
+              "id": "55-112",
+              "number": 112,
               "group": "GENERAL",
               "red": "JOSE MANUEL GONZALEZ",
               "redState": "COL",
@@ -1510,8 +1510,8 @@
               "blueState": "EMEX"
             },
             {
-              "id": "55-118",
-              "number": 118,
+              "id": "55-113",
+              "number": 113,
               "group": "GENERAL",
               "red": "BRYAN OWEN ORTIZ",
               "redState": "OAX",
@@ -1519,8 +1519,8 @@
               "blueState": "SON"
             },
             {
-              "id": "55-119",
-              "number": 119,
+              "id": "55-114",
+              "number": 114,
               "group": "GENERAL",
               "red": "SANDRO GAEL HERNANDEZ",
               "redState": "EMEX",
@@ -1658,16 +1658,16 @@
         {
           "id": "60-J3",
           "number": 3,
-          "title": "JORNADA 3 · Lunes 14 de Diciembre (12:00 hrs)",
+          "title": "JORNADA 3 · Lunes 14 de Diciembre (15:00 hrs)",
           "dayId": "2026-12-14",
-          "session": "12:00 hrs",
+          "session": "15:00 hrs",
           "note": "",
           "isClosing": false,
           "resting": null,
           "bouts": [
             {
-              "id": "60-52",
-              "number": 52,
+              "id": "60-48",
+              "number": 48,
               "group": "GENERAL",
               "red": "ANGEL VARGAS",
               "redState": "HGO",
@@ -1675,8 +1675,8 @@
               "blueState": "SIN"
             },
             {
-              "id": "60-53",
-              "number": 53,
+              "id": "60-49",
+              "number": 49,
               "group": "GENERAL",
               "red": "BRYAN MENDOZA",
               "redState": "BC",
@@ -1684,8 +1684,8 @@
               "blueState": "QROO"
             },
             {
-              "id": "60-54",
-              "number": 54,
+              "id": "60-50",
+              "number": 50,
               "group": "GENERAL",
               "red": "OMAR SOTO",
               "redState": "CHIH",
@@ -1697,16 +1697,16 @@
         {
           "id": "60-J4",
           "number": 4,
-          "title": "JORNADA 4 · Miércoles 16 de Diciembre (17:00 hrs)",
+          "title": "JORNADA 4 · Miércoles 16 de Diciembre (15:00 hrs)",
           "dayId": "2026-12-16",
-          "session": "17:00 hrs",
+          "session": "15:00 hrs",
           "note": "",
           "isClosing": false,
           "resting": null,
           "bouts": [
             {
-              "id": "60-103",
-              "number": 103,
+              "id": "60-92",
+              "number": 92,
               "group": "GENERAL",
               "red": "MIGUEL ANGEL MORALES",
               "redState": "SIN",
@@ -1714,8 +1714,8 @@
               "blueState": "QROO"
             },
             {
-              "id": "60-104",
-              "number": 104,
+              "id": "60-93",
+              "number": 93,
               "group": "GENERAL",
               "red": "ANGEL VARGAS",
               "redState": "HGO",
@@ -1723,8 +1723,8 @@
               "blueState": "EMEX"
             },
             {
-              "id": "60-105",
-              "number": 105,
+              "id": "60-94",
+              "number": 94,
               "group": "GENERAL",
               "red": "OMAR SOTO",
               "redState": "CHIH",
@@ -1736,16 +1736,16 @@
         {
           "id": "60-J5",
           "number": 5,
-          "title": "JORNADA 5 (CIERRE) · Jueves 17 de Diciembre (17:00 hrs)",
+          "title": "JORNADA 5 (CIERRE) · Jueves 17 de Diciembre (15:00 hrs)",
           "dayId": "2026-12-17",
-          "session": "17:00 hrs",
+          "session": "15:00 hrs",
           "note": "Cierre de categoría",
           "isClosing": true,
           "resting": null,
           "bouts": [
             {
-              "id": "60-123",
-              "number": 123,
+              "id": "60-118",
+              "number": 118,
               "group": "GENERAL",
               "red": "HAROLD SANTOS",
               "redState": "EMEX",
@@ -1753,8 +1753,8 @@
               "blueState": "SIN"
             },
             {
-              "id": "60-124",
-              "number": 124,
+              "id": "60-119",
+              "number": 119,
               "group": "GENERAL",
               "red": "MARIO A. MELENDEZ",
               "redState": "QROO",
@@ -1762,8 +1762,8 @@
               "blueState": "CHIH"
             },
             {
-              "id": "60-125",
-              "number": 125,
+              "id": "60-120",
+              "number": 120,
               "group": "GENERAL",
               "red": "ANGEL VARGAS",
               "redState": "HGO",
@@ -1845,16 +1845,16 @@
         {
           "id": "65-J2",
           "number": 2,
-          "title": "JORNADA 2 · Lunes 14 de Diciembre (17:00 hrs)",
+          "title": "JORNADA 2 · Lunes 14 de Diciembre (15:00 hrs)",
           "dayId": "2026-12-14",
-          "session": "17:00 hrs",
+          "session": "15:00 hrs",
           "note": "",
           "isClosing": false,
           "resting": null,
           "bouts": [
             {
-              "id": "65-61",
-              "number": 61,
+              "id": "65-53",
+              "number": 53,
               "group": "GENERAL",
               "red": "ADRIAN HUMBERTO QUINTANA",
               "redState": "CHIH",
@@ -1862,8 +1862,8 @@
               "blueState": "EMEX"
             },
             {
-              "id": "65-62",
-              "number": 62,
+              "id": "65-54",
+              "number": 54,
               "group": "GENERAL",
               "red": "VLADIMIR SALAZAR",
               "redState": "SON",
@@ -1875,16 +1875,16 @@
         {
           "id": "65-J3",
           "number": 3,
-          "title": "JORNADA 3 (CIERRE) · Miércoles 16 de Diciembre (12:00 hrs)",
+          "title": "JORNADA 3 (CIERRE) · Miércoles 16 de Diciembre (15:00 hrs)",
           "dayId": "2026-12-16",
-          "session": "12:00 hrs",
+          "session": "15:00 hrs",
           "note": "Cierre de categoría",
           "isClosing": true,
           "resting": null,
           "bouts": [
             {
-              "id": "65-97",
-              "number": 97,
+              "id": "65-98",
+              "number": 98,
               "group": "GENERAL",
               "red": "JOSE ANGEL OSOÑOS",
               "redState": "EMEX",
@@ -1892,8 +1892,8 @@
               "blueState": "CDMX"
             },
             {
-              "id": "65-98",
-              "number": 98,
+              "id": "65-99",
+              "number": 99,
               "group": "GENERAL",
               "red": "VLADIMIR SALAZAR",
               "redState": "SON",
@@ -2041,16 +2041,16 @@
         {
           "id": "70-J3",
           "number": 3,
-          "title": "JORNADA 3 (CIERRE DE GRUPOS) · Lunes 14 de Diciembre (17:00 hrs)",
+          "title": "JORNADA 3 (CIERRE DE GRUPOS) · Lunes 14 de Diciembre (15:00 hrs)",
           "dayId": "2026-12-14",
-          "session": "17:00 hrs",
+          "session": "15:00 hrs",
           "note": "Define clasificados a Semifinales",
           "isClosing": false,
           "resting": "HUGO VALENTIN PADILLA (SIN) · Grupo A",
           "bouts": [
             {
-              "id": "70-63",
-              "number": 63,
+              "id": "70-57",
+              "number": 57,
               "group": "A",
               "red": "JORGE CARREÑO",
               "redState": "EMEX",
@@ -2058,8 +2058,8 @@
               "blueState": "BC"
             },
             {
-              "id": "70-64",
-              "number": 64,
+              "id": "70-58",
+              "number": 58,
               "group": "B",
               "red": "MIGUEL DIAZ",
               "redState": "PUE",
@@ -2067,8 +2067,8 @@
               "blueState": "NL"
             },
             {
-              "id": "70-65",
-              "number": 65,
+              "id": "70-59",
+              "number": 59,
               "group": "B",
               "red": "MARCO FUERTE",
               "redState": "EMEX",
@@ -2080,9 +2080,9 @@
         {
           "id": "70-SF",
           "number": 4,
-          "title": "FASE FINAL · SEMIFINALES (Martes 15 de Diciembre · 12:00 hrs)",
+          "title": "FASE FINAL · SEMIFINALES (Martes 15 de Diciembre · 15:00 hrs)",
           "dayId": "2026-12-15",
-          "session": "12:00 hrs",
+          "session": "15:00 hrs",
           "note": "Descansa Mié 16",
           "isPlayoff": true,
           "isClosing": false,
@@ -2090,7 +2090,7 @@
           "bouts": [
             {
               "id": "70-SF1",
-              "number": 72,
+              "number": 76,
               "phaseLabel": "Semifinal 1 · #72",
               "group": "PLAYOFF",
               "redPlaceholder": "1.º Lugar Grupo A",
@@ -2108,7 +2108,7 @@
             },
             {
               "id": "70-SF2",
-              "number": 73,
+              "number": 77,
               "phaseLabel": "Semifinal 2 · #73",
               "group": "PLAYOFF",
               "redPlaceholder": "1.º Lugar Grupo B",
@@ -2129,9 +2129,9 @@
         {
           "id": "70-F",
           "number": 5,
-          "title": "FASE FINAL · GRAN FINAL (Jueves 17 de Diciembre · 17:00 hrs)",
+          "title": "FASE FINAL · GRAN FINAL (Jueves 17 de Diciembre · 15:00 hrs)",
           "dayId": "2026-12-17",
-          "session": "17:00 hrs",
+          "session": "15:00 hrs",
           "note": "Gran Cierre",
           "isPlayoff": true,
           "isClosing": true,
@@ -2139,7 +2139,7 @@
           "bouts": [
             {
               "id": "70-FINAL",
-              "number": 126,
+              "number": 123,
               "phaseLabel": "Gran Final · #126",
               "group": "PLAYOFF",
               "redPlaceholder": "Ganador Semifinal 1",
@@ -2232,16 +2232,16 @@
         {
           "id": "80-J2",
           "number": 2,
-          "title": "JORNADA 2 · Lunes 14 de Diciembre (12:00 hrs)",
+          "title": "JORNADA 2 · Lunes 14 de Diciembre (15:00 hrs)",
           "dayId": "2026-12-14",
-          "session": "12:00 hrs",
+          "session": "15:00 hrs",
           "note": "",
           "isClosing": false,
           "resting": "ABUNDIO TERAN (GTO)",
           "bouts": [
             {
-              "id": "80-55",
-              "number": 55,
+              "id": "80-62",
+              "number": 62,
               "group": "GENERAL",
               "red": "EMILIANO REDUCINDO",
               "redState": "BCS",
@@ -2249,8 +2249,8 @@
               "blueState": "DGO"
             },
             {
-              "id": "80-56",
-              "number": 56,
+              "id": "80-63",
+              "number": 63,
               "group": "GENERAL",
               "red": "GERARDO TREVIÑO SOLIS",
               "redState": "NL",
@@ -2262,16 +2262,16 @@
         {
           "id": "80-J3",
           "number": 3,
-          "title": "JORNADA 3 · Martes 15 de Diciembre (17:00 hrs)",
+          "title": "JORNADA 3 · Martes 15 de Diciembre (15:00 hrs)",
           "dayId": "2026-12-15",
-          "session": "17:00 hrs",
+          "session": "15:00 hrs",
           "note": "",
           "isClosing": false,
           "resting": "EMILIANO REDUCINDO (BCS)",
           "bouts": [
             {
-              "id": "80-82",
-              "number": 82,
+              "id": "80-80",
+              "number": 80,
               "group": "GENERAL",
               "red": "ABUNDIO TERAN",
               "redState": "GTO",
@@ -2279,8 +2279,8 @@
               "blueState": "NL"
             },
             {
-              "id": "80-83",
-              "number": 83,
+              "id": "80-81",
+              "number": 81,
               "group": "GENERAL",
               "red": "BRANDON FERNANDEZ",
               "redState": "DGO",
@@ -2292,16 +2292,16 @@
         {
           "id": "80-J4",
           "number": 4,
-          "title": "JORNADA 4 · Miércoles 16 de Diciembre (17:00 hrs)",
+          "title": "JORNADA 4 · Miércoles 16 de Diciembre (15:00 hrs)",
           "dayId": "2026-12-16",
-          "session": "17:00 hrs",
+          "session": "15:00 hrs",
           "note": "",
           "isClosing": false,
           "resting": "GERARDO TREVIÑO SOLIS (NL)",
           "bouts": [
             {
-              "id": "80-106",
-              "number": 106,
+              "id": "80-102",
+              "number": 102,
               "group": "GENERAL",
               "red": "HECTOR ALBERTO SANTANA",
               "redState": "CHIH",
@@ -2309,8 +2309,8 @@
               "blueState": "BCS"
             },
             {
-              "id": "80-107",
-              "number": 107,
+              "id": "80-103",
+              "number": 103,
               "group": "GENERAL",
               "red": "BRANDON FERNANDEZ",
               "redState": "DGO",
@@ -2322,16 +2322,16 @@
         {
           "id": "80-J5",
           "number": 5,
-          "title": "JORNADA 5 (CIERRE) · Jueves 17 de Diciembre (17:00 hrs)",
+          "title": "JORNADA 5 (CIERRE) · Jueves 17 de Diciembre (15:00 hrs)",
           "dayId": "2026-12-17",
-          "session": "17:00 hrs",
+          "session": "15:00 hrs",
           "note": "Cierre de categoría",
           "isClosing": true,
           "resting": "HECTOR ALBERTO SANTANA (CHIH)",
           "bouts": [
             {
-              "id": "80-127",
-              "number": 127,
+              "id": "80-126",
+              "number": 126,
               "group": "GENERAL",
               "red": "BRANDON FERNANDEZ",
               "redState": "DGO",
@@ -2339,8 +2339,8 @@
               "blueState": "NL"
             },
             {
-              "id": "80-128",
-              "number": 128,
+              "id": "80-127",
+              "number": 127,
               "group": "GENERAL",
               "red": "EMILIANO REDUCINDO",
               "redState": "BCS",
@@ -2426,9 +2426,9 @@
         {
           "id": "90-J2",
           "number": 2,
-          "title": "JORNADA 2 · Lunes 14 de Diciembre (17:00 hrs)",
+          "title": "JORNADA 2 · Lunes 14 de Diciembre (15:00 hrs)",
           "dayId": "2026-12-14",
-          "session": "17:00 hrs",
+          "session": "15:00 hrs",
           "note": "",
           "isClosing": false,
           "resting": "CARLOS ANTONIO RODRIGUEZ (JAL)",
@@ -2456,16 +2456,16 @@
         {
           "id": "90-J3",
           "number": 3,
-          "title": "JORNADA 3 · Martes 15 de Diciembre (12:00 hrs)",
+          "title": "JORNADA 3 · Martes 15 de Diciembre (15:00 hrs)",
           "dayId": "2026-12-15",
-          "session": "12:00 hrs",
+          "session": "15:00 hrs",
           "note": "",
           "isClosing": false,
           "resting": "EDGAR LOPEZ (SON)",
           "bouts": [
             {
-              "id": "90-74",
-              "number": 74,
+              "id": "90-82",
+              "number": 82,
               "group": "GENERAL",
               "red": "CARLOS ANTONIO RODRIGUEZ",
               "redState": "JAL",
@@ -2473,8 +2473,8 @@
               "blueState": "PUE"
             },
             {
-              "id": "90-75",
-              "number": 75,
+              "id": "90-83",
+              "number": 83,
               "group": "GENERAL",
               "red": "JESUS TALAMANTES",
               "redState": "COAH",
@@ -2486,16 +2486,16 @@
         {
           "id": "90-J4",
           "number": 4,
-          "title": "JORNADA 4 · Miércoles 16 de Diciembre (17:00 hrs)",
+          "title": "JORNADA 4 · Miércoles 16 de Diciembre (15:00 hrs)",
           "dayId": "2026-12-16",
-          "session": "17:00 hrs",
+          "session": "15:00 hrs",
           "note": "",
           "isClosing": false,
           "resting": "VICTOR ANAYA (PUE)",
           "bouts": [
             {
-              "id": "90-108",
-              "number": 108,
+              "id": "90-106",
+              "number": 106,
               "group": "GENERAL",
               "red": "AXEL EFRAIN MORALES",
               "redState": "OAX",
@@ -2503,8 +2503,8 @@
               "blueState": "SON"
             },
             {
-              "id": "90-109",
-              "number": 109,
+              "id": "90-107",
+              "number": 107,
               "group": "GENERAL",
               "red": "JESUS TALAMANTES",
               "redState": "COAH",
@@ -2516,16 +2516,16 @@
         {
           "id": "90-J5",
           "number": 5,
-          "title": "JORNADA 5 (CIERRE) · Jueves 17 de Diciembre (17:00 hrs)",
+          "title": "JORNADA 5 (CIERRE) · Jueves 17 de Diciembre (15:00 hrs)",
           "dayId": "2026-12-17",
-          "session": "17:00 hrs",
+          "session": "15:00 hrs",
           "note": "Cierre de categoría",
           "isClosing": true,
           "resting": "AXEL EFRAIN MORALES (OAX)",
           "bouts": [
             {
-              "id": "90-129",
-              "number": 129,
+              "id": "90-128",
+              "number": 128,
               "group": "GENERAL",
               "red": "JESUS TALAMANTES",
               "redState": "COAH",
@@ -2533,8 +2533,8 @@
               "blueState": "PUE"
             },
             {
-              "id": "90-130",
-              "number": 130,
+              "id": "90-129",
+              "number": 129,
               "group": "GENERAL",
               "red": "EDGAR LOPEZ",
               "redState": "SON",
@@ -2603,9 +2603,9 @@
         {
           "id": "90+-J2",
           "number": 2,
-          "title": "JORNADA 2 · Martes 15 de Diciembre (17:00 hrs)",
+          "title": "JORNADA 2 · Martes 15 de Diciembre (15:00 hrs)",
           "dayId": "2026-12-15",
-          "session": "17:00 hrs",
+          "session": "15:00 hrs",
           "note": "",
           "isClosing": false,
           "resting": "EDUARDO CONTRERAS (EMEX)",
@@ -2624,16 +2624,16 @@
         {
           "id": "90+-J3",
           "number": 3,
-          "title": "JORNADA 3 (CIERRE) · Jueves 17 de Diciembre (12:00 hrs)",
+          "title": "JORNADA 3 (CIERRE) · Jueves 17 de Diciembre (15:00 hrs)",
           "dayId": "2026-12-17",
-          "session": "12:00 hrs",
+          "session": "15:00 hrs",
           "note": "Cierre de categoría",
           "isClosing": true,
           "resting": "CARLOS GOMEZ (CDMX)",
           "bouts": [
             {
-              "id": "90+-120",
-              "number": 120,
+              "id": "90+-130",
+              "number": 130,
               "group": "GENERAL",
               "red": "EDUARDO CONTRERAS",
               "redState": "EMEX",
@@ -2646,16 +2646,13 @@
     }
   ];
 
-  const DATA = {
+  global.TOURNAMENT_DATA = {
     TOURNAMENT_META,
     COMPETITION_DAYS,
     DECISION_METHODS,
     DIVISIONS
   };
-
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = DATA;
-  } else {
-    global.TOURNAMENT_DATA = DATA;
+    module.exports = global.TOURNAMENT_DATA;
   }
 })(typeof window !== 'undefined' ? window : globalThis);
