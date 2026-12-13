@@ -1817,3 +1817,47 @@ button.kpi-card.selected {
     grid-template-columns: 1fr;
   }
 }
+
+/* Official Schedule Change Notice Banner */
+.schedule-notice {
+  background: #fffbeb;
+  border-bottom: 1px solid #fcd34d;
+  color: #78350f;
+}
+
+.schedule-notice-inner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+.schedule-notice-badge {
+  flex-shrink: 0;
+  background: #b45309;
+  color: #ffffff;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  padding: 3px 8px;
+  border-radius: 999px;
+  margin-top: 2px;
+}
+
+.schedule-notice-text {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.45;
+  color: #78350f;
+}
+
+@media (max-width: 640px) {
+  .schedule-notice-inner {
+    flex-direction: column;
+    gap: 6px;
+  }
+  .schedule-notice-text {
+    font-size: 0.82rem;
+  }
+}
