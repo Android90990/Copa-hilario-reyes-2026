@@ -517,6 +517,9 @@
             const groupsHtml = div.groups
               .map((grp) => {
                 const rows = divState.groupStandings[grp.id] || [];
+                const completedGroupBouts = divState.jornadas
+                  .flatMap((j) => j.bouts)
+                  .filter((b) => b.group === grp.id && b.isCompleted);
                 return `
                   <div class="pos-group-block">
                     ${div.groups.length > 1 ? `<div class="pos-group-title">${escapeHtml(grp.name)}</div>` : ''}
@@ -524,19 +527,33 @@
                       ${rows
                         .map((row) => {
                           const rankClass = row.rank === 1 ? 'rank-1' : row.rank === 2 ? 'rank-2' : row.rank === 3 ? 'rank-3' : '';
-                          const decHtml = row.wins > 0 ? renderDecisionTagsHtml(row, { compact: true }) : '';
+                          const boxerMarks = completedGroupBouts
+                            .filter((b) => b.red === row.name || b.blue === row.name)
+                            .map((b) => {
+                              const opp = b.red === row.name ? b.blue : b.red;
+                              if (b.isDoubleWalkover) {
+                                return `<span class="pos-form-mark loss" title="J${b.jornadaNumber} vs ${escapeHtml(opp)} · DWO">✕</span>`;
+                              }
+                              const won = b.winnerName === row.name;
+                              const label = won ? 'Ganó' : 'Perdió';
+                              const methodTxt = b.method ? ` (${b.method})` : '';
+                              return `<span class="pos-form-mark ${won ? 'win' : 'loss'}" title="J${b.jornadaNumber} vs ${escapeHtml(opp)} · ${label}${escapeHtml(methodTxt)}">${won ? '✓' : '✕'}</span>`;
+                            })
+                            .join('');
                           return `
                             <li>
                               <div class="pos-row-left">
                                 <span class="rank-chip ${rankClass}">${row.rank}${row.tied ? '*' : ''}</span>
                                 <div class="pos-row-info">
                                   <span class="pos-boxer-name">${escapeHtml(row.name)}</span>
-                                  <span class="pos-row-sub">${row.wins}G-${row.losses}P · ${row.played} ${row.played === 1 ? 'pelea' : 'peleas'}</span>
+                                  <div class="pos-row-sub">
+                                    <span>${row.wins}G-${row.losses}P · ${row.played} ${row.played === 1 ? 'pelea' : 'peleas'}</span>
+                                    ${boxerMarks ? `<span class="pos-form-marks" aria-label="Resultados de peleas">${boxerMarks}</span>` : ''}
+                                  </div>
                                 </div>
                               </div>
                               <div class="pos-row-right">
-                                ${decHtml}
-                                <span class="badge badge-slate">${row.points} pts</span>
+                                <span class="badge badge-slate pos-pts-badge">${row.points} pts</span>
                               </div>
                             </li>
                           `;
@@ -599,7 +616,8 @@
           <strong>¿Cómo se leen las posiciones?</strong>
           <ul class="footnote-list">
             <li><strong>Puntos:</strong> 3 puntos por pelea ganada · 0 puntos si pierde.</li>
-            <li><strong>Medallas:</strong> 1.º lugar es Oro, 2.º Plata y 3.º Bronce. Un <strong>*</strong> indica empate exacto.</li>
+            <li><strong>Marcas rápidas:</strong> <span class="pos-form-mark win" style="vertical-align:middle;">✓</span> Pelea ganada · <span class="pos-form-mark loss" style="vertical-align:middle;">✕</span> Pelea perdida (en orden de jornadas).</li>
+            <li><strong>Medallas:</strong> 1.º lugar es Oro, 2.º Plata y 3.º Bronce. Un <strong>*</strong> indica empate.</li>
             ${
               getPlayoffDivisionsLabel(DATA)
                 ? `<li><strong>Grupos y Finales (${escapeHtml(getPlayoffDivisionsLabel(DATA))}):</strong> Los 2 primeros del Grupo A y del Grupo B avanzan a semifinales y gran final.</li>`
@@ -789,20 +807,44 @@
         const tablesHtml = division.groups
           .map((grp) => {
             const rows = divDayState.groupStandings[grp.id] || [];
+            const completedGroupBouts = divDayState.jornadas
+              .flatMap((j) => j.bouts)
+              .filter((b) => b.group === grp.id && b.isCompleted);
             return `
-              <div style="margin-bottom:10px;">
-                ${division.groups.length > 1 ? `<div style="font-size:0.76rem;font-weight:800;color:var(--navy);margin-bottom:4px;">${escapeHtml(grp.name)}</div>` : ''}
+              <div class="pos-group-block">
+                ${division.groups.length > 1 ? `<div class="pos-group-title">${escapeHtml(grp.name)}</div>` : ''}
                 <ul class="mini-leader-list">
                   ${rows
                     .map((r) => {
                       const rankClass = r.rank === 1 ? 'rank-1' : r.rank === 2 ? 'rank-2' : r.rank === 3 ? 'rank-3' : '';
+                      const boxerMarks = completedGroupBouts
+                        .filter((b) => b.red === r.name || b.blue === r.name)
+                        .map((b) => {
+                          const opp = b.red === r.name ? b.blue : b.red;
+                          if (b.isDoubleWalkover) {
+                            return `<span class="pos-form-mark loss" title="J${b.jornadaNumber} vs ${escapeHtml(opp)} · DWO">✕</span>`;
+                          }
+                          const won = b.winnerName === r.name;
+                          const label = won ? 'Ganó' : 'Perdió';
+                          const methodTxt = b.method ? ` (${b.method})` : '';
+                          return `<span class="pos-form-mark ${won ? 'win' : 'loss'}" title="J${b.jornadaNumber} vs ${escapeHtml(opp)} · ${label}${escapeHtml(methodTxt)}">${won ? '✓' : '✕'}</span>`;
+                        })
+                        .join('');
                       return `
                         <li>
-                          <span style="display:flex;align-items:center;gap:6px;min-width:0;">
+                          <div class="pos-row-left">
                             <span class="rank-chip ${rankClass}">${r.rank}${r.tied ? '*' : ''}</span>
-                            <span style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(r.name)}</span>
-                          </span>
-                          <span style="font-size:0.78rem;white-space:nowrap;"><strong>${r.points} pts</strong> (${r.wins}G-${r.losses}P)</span>
+                            <div class="pos-row-info">
+                              <span class="pos-boxer-name">${escapeHtml(r.name)}</span>
+                              <div class="pos-row-sub">
+                                <span>${r.wins}G-${r.losses}P · ${r.played} ${r.played === 1 ? 'pelea' : 'peleas'}</span>
+                                ${boxerMarks ? `<span class="pos-form-marks" aria-label="Resultados de peleas">${boxerMarks}</span>` : ''}
+                              </div>
+                            </div>
+                          </div>
+                          <div class="pos-row-right">
+                            <span class="badge badge-slate pos-pts-badge">${r.points} pts</span>
+                          </div>
                         </li>
                       `;
                     })
