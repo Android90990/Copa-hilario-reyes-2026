@@ -697,9 +697,9 @@ button.kpi-card.selected {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 4px 0;
+  padding: 6px 0;
   border-bottom: 1px dashed var(--border-soft);
-  gap: 6px;
+  gap: 8px;
 }
 
 .mini-leader-list li:last-child {
@@ -1101,9 +1101,15 @@ button.kpi-card.selected {
 
 .pos-row-left {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
+  flex: 1 1 auto;
   min-width: 0;
+}
+
+.pos-row-left .rank-chip {
+  margin-top: 1px;
+  flex-shrink: 0;
 }
 
 .pos-row-info {
@@ -1114,24 +1120,64 @@ button.kpi-card.selected {
 
 .pos-boxer-name {
   font-weight: 700;
-  font-size: 0.84rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: 0.85rem;
+  line-height: 1.25;
+  color: var(--text);
+  white-space: normal;
+  word-break: break-word;
 }
 
 .pos-row-sub {
-  font-size: 0.72rem;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 2px;
+  font-size: 0.73rem;
   color: var(--text-muted);
+}
+
+.pos-form-marks {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.pos-form-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  font-size: 0.65rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.pos-form-mark.win {
+  background: #dcfce7;
+  color: #166534;
+  border: 1px solid #bbf7d0;
+}
+
+.pos-form-mark.loss {
+  background: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #fecaca;
 }
 
 .pos-row-right {
   display: flex;
   align-items: center;
-  gap: 6px;
   flex-shrink: 0;
-  flex-wrap: wrap;
-  justify-content: flex-end;
+  margin-left: 6px;
+}
+
+.pos-pts-badge {
+  font-size: 0.76rem;
+  font-weight: 800;
+  padding: 3px 8px;
 }
 
 /* Horarios / Schedule View */
@@ -1682,10 +1728,10 @@ button.kpi-card.selected {
 
 .athlete-name {
   font-size: 0.9rem;
+  line-height: 1.25;
   color: var(--text);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  word-break: break-word;
 }
 
 .athlete-bouts-mini {
@@ -1716,9 +1762,9 @@ button.kpi-card.selected {
 }
 
 .athlete-opp-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.25;
+  white-space: normal;
+  word-break: break-word;
 }
 
 /* Responsive */
