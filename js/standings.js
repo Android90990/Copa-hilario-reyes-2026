@@ -180,6 +180,8 @@
     }
 
     const list = Array.from(statsByName.values());
+    const allGroupBoutsCompleted =
+      groupBouts.length > 0 && groupBouts.every((b) => isResultCompleted(resultsMap[b.id]));
     const h2h = resolveHeadToHeadComparator(groupBouts, resultsMap, statsByName);
 
     const tiedPointsGroups = new Map();
@@ -188,19 +190,27 @@
       tiedPointsGroups.get(item.points).push(item);
     }
 
+    const compareForCurrentPhase = (a, b) => {
+      if (!allGroupBoutsCompleted) {
+        return b.points - a.points;
+      }
+      return compareBoxers(a, b, h2h, tiedPointsGroups);
+    };
+
     list.sort((a, b) => {
-      const cmp = compareBoxers(a, b, h2h, tiedPointsGroups);
+      const cmp = compareForCurrentPhase(a, b);
       if (cmp !== 0) return cmp;
       return a.originalIndex - b.originalIndex;
     });
 
-    // Assign ranks (shared rank when completely tied on all criteria)
+    // Assign ranks: while the group is still in progress, boxers with equal points
+    // share the same tied rank (*). Once all group bouts finish, official tiebreakers apply.
     for (let i = 0; i < list.length; i++) {
       if (i === 0) {
         list[i].rank = 1;
       } else {
         const prev = list[i - 1];
-        const cmp = compareBoxers(prev, list[i], h2h, tiedPointsGroups);
+        const cmp = compareForCurrentPhase(prev, list[i]);
         if (cmp === 0) {
           list[i].rank = prev.rank;
           list[i].tied = true;

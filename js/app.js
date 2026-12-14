@@ -948,8 +948,8 @@
           <strong>¿Cómo se ordena esta tabla?</strong>
           <ul class="footnote-list">
             <li><strong>Puntos:</strong> 3 puntos por cada pelea ganada · 0 puntos si pierde.</li>
-            <li><strong>* (Asterisco):</strong> Significa que esos boxeadores están empatados exactamente en el mismo lugar.</li>
-            <li><strong>Si empatan en puntos, se desempata así:</strong> 1.º Quien ganó la pelea entre ambos · 2.º Más peleas por detención (KO / RSC / ABD / DQ / TKO; W.O. no cuenta) · 3.º Más decisiones unánimes (DU 5-0) · 4.º Más DD 4-1 sobre DD 3-2 · 5.º Mejor diferencia de tarjetas.</li>
+            <li><strong>* (Asterisco):</strong> Significa que esos boxeadores están empatados en el mismo lugar.</li>
+            <li><strong>Desempates:</strong> Mientras la categoría sigue en curso, quienes tengan los mismos puntos aparecen empatados (<code>*</code>). Al concluir todas las peleas del grupo, se aplican los criterios oficiales: 1.º Quien ganó la pelea entre ambos · 2.º Más peleas por detención (KO / RSC / ABD / DQ / TKO; W.O. no cuenta) · 3.º Más decisiones unánimes (DU 5-0) · 4.º Más DD 4-1 sobre DD 3-2 · 5.º Mejor diferencia de tarjetas.</li>
           </ul>
         </div>
       </div>
