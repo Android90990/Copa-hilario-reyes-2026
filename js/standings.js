@@ -279,11 +279,29 @@
 
     const resolveSource = (source, fallbackLabel) => {
       if (!source) return { name: fallbackLabel, state: '—', confirmed: false, isPlaceholder: true };
+      if (source.type === 'bye') {
+        return {
+          name: source.label || fallbackLabel || 'Sin rival',
+          state: '—',
+          confirmed: true,
+          isPlaceholder: true,
+          isByeSlot: true
+        };
+      }
       if (source.type === 'groupRank') {
         const standings = groupStandings[source.group] || [];
         const candidate = standings[source.rank - 1];
         const grpDone = groupCompleted[source.group]?.isComplete || false;
         const anyPlayed = (groupCompleted[source.group]?.completed || 0) > 0;
+        if (candidate && candidate.tied) {
+          return {
+            name: grpDone ? `${fallbackLabel} (empate por definir)` : fallbackLabel,
+            state: '—',
+            confirmed: false,
+            isPlaceholder: true,
+            seedLabel: fallbackLabel
+          };
+        }
         if (candidate && (grpDone || anyPlayed)) {
           return {
             name: candidate.name,
@@ -331,23 +349,42 @@
           blueMeta = bInfo;
         }
 
+        const isByeBout = Boolean(bout.isBye || bout.redSource?.type === 'bye' || bout.blueSource?.type === 'bye');
         const result = activeResults[bout.id] || null;
-        const isDwo = isDoubleWalkover(result);
-        const winnerName = isDwo
-          ? null
-          : getBoutWinnerName(bout, result, redMeta.isPlaceholder ? null : red, blueMeta.isPlaceholder ? null : blue);
-        const winnerSide = isDwo
-          ? 'none'
-          : result && result.winner === 'red'
-            ? 'red'
-            : result && result.winner === 'blue'
-            ? 'blue'
-            : winnerName && winnerName === red
-            ? 'red'
-            : winnerName && winnerName === blue
-            ? 'blue'
-            : null;
-        const winnerState = winnerName ? boxerStateLookup.get(winnerName) || (winnerSide === 'red' ? redState : blueState) : null;
+        const isDwo = !isByeBout && isDoubleWalkover(result);
+        let winnerName = null;
+        let winnerSide = null;
+        let winnerState = null;
+        let method = result?.method || (isDwo ? 'DWO' : null);
+
+        if (isByeBout) {
+          const advancingSide = bout.blueSource?.type === 'bye' ? 'red' : 'blue';
+          const advMeta = advancingSide === 'red' ? redMeta : blueMeta;
+          const advName = advancingSide === 'red' ? red : blue;
+          const advState = advancingSide === 'red' ? redState : blueState;
+          if (advName && !advMeta.isPlaceholder && advMeta.confirmed) {
+            winnerName = advName;
+            winnerSide = advancingSide;
+            winnerState = boxerStateLookup.get(winnerName) || advState;
+            method = 'BYE';
+          }
+        } else {
+          winnerName = isDwo
+            ? null
+            : getBoutWinnerName(bout, result, redMeta.isPlaceholder ? null : red, blueMeta.isPlaceholder ? null : blue);
+          winnerSide = isDwo
+            ? 'none'
+            : result && result.winner === 'red'
+              ? 'red'
+              : result && result.winner === 'blue'
+              ? 'blue'
+              : winnerName && winnerName === red
+              ? 'red'
+              : winnerName && winnerName === blue
+              ? 'blue'
+              : null;
+          winnerState = winnerName ? boxerStateLookup.get(winnerName) || (winnerSide === 'red' ? redState : blueState) : null;
+        }
 
         const resolved = {
           ...bout,
@@ -364,7 +401,8 @@
           winnerName,
           winnerSide,
           winnerState,
-          method: result?.method || (isDwo ? 'DWO' : null),
+          method,
+          isBye: isByeBout,
           isDoubleWalkover: isDwo,
           isCompleted: Boolean(winnerName || isDwo)
         };

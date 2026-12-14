@@ -640,10 +640,24 @@
     const blueName = bout.blue || 'Por definir';
     const redClass = bout.winnerSide === 'red' ? 'winner' : bout.winnerSide === 'blue' ? 'loser' : '';
     const blueClass = bout.winnerSide === 'blue' ? 'winner' : bout.winnerSide === 'red' ? 'loser' : '';
-    const canEdit = state.adminMode && !bout.redMeta?.isPlaceholder && !bout.blueMeta?.isPlaceholder;
+    const canEdit = state.adminMode && !bout.isBye && !bout.redMeta?.isPlaceholder && !bout.blueMeta?.isPlaceholder;
 
     let resultHtml = `<span class="badge badge-slate">Por pelear</span>`;
-    if (bout.isCompleted) {
+    if (bout.isBye) {
+      resultHtml = bout.isCompleted
+        ? `
+          <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;">
+            <span class="badge badge-gold">Pase directo (BYE)</span>
+          </div>
+          <span style="font-size:0.78rem;font-weight:700;">${escapeHtml(bout.winnerName)} → Final</span>
+        `
+        : `
+          <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;">
+            <span class="badge badge-gold">Pase directo (BYE)</span>
+          </div>
+          <span style="font-size:0.76rem;color:var(--text-muted);">Sin combate · Avanza a la Final</span>
+        `;
+    } else if (bout.isCompleted) {
       if (bout.isDoubleWalkover || bout.winnerSide === 'none') {
         resultHtml = `
           <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;">
@@ -1107,12 +1121,19 @@
 
     const renderPlayoffCard = (bout, extraClass = '') => {
       if (!bout) return '';
-      const canEdit = state.adminMode && !bout.redMeta?.isPlaceholder && !bout.blueMeta?.isPlaceholder;
+      const canEdit = state.adminMode && !bout.isBye && !bout.redMeta?.isPlaceholder && !bout.blueMeta?.isPlaceholder;
+      const headStatus = bout.isBye
+        ? bout.isCompleted
+          ? 'Pase directo (BYE)'
+          : 'Sin combate · BYE'
+        : bout.isCompleted
+        ? bout.method || 'Finalizada'
+        : 'Programada';
       return `
         <div class="playoff-card ${extraClass}">
           <div class="playoff-card-head">
             <span>${escapeHtml(bout.phaseLabel)}</span>
-            <span>${bout.isCompleted ? escapeHtml(bout.method || 'Finalizada') : 'Programada'}</span>
+            <span>${escapeHtml(headStatus)}</span>
           </div>
           <div class="playoff-card-body">
             <div class="corner-box red ${bout.winnerSide === 'red' ? 'winner' : bout.winnerSide === 'blue' ? 'loser' : ''}">
@@ -1120,14 +1141,14 @@
                 ${!bout.redMeta?.isPlaceholder && bout.redMeta?.seedLabel ? `<small style="display:block;font-size:0.7rem;color:var(--text-muted);">${escapeHtml(bout.redMeta.seedLabel)}${bout.redMeta.confirmed === false ? ' (provisional)' : ''}</small>` : ''}
                 <span class="boxer-name ${bout.redMeta?.isPlaceholder ? 'placeholder' : ''}">${escapeHtml(bout.red)}</span>
               </div>
-              <span class="state-tag">Roja</span>
+              <span class="state-tag">${bout.redMeta?.isByeSlot ? 'BYE' : 'Roja'}</span>
             </div>
             <div class="corner-box blue ${bout.winnerSide === 'blue' ? 'winner' : bout.winnerSide === 'red' ? 'loser' : ''}">
               <div>
                 ${!bout.blueMeta?.isPlaceholder && bout.blueMeta?.seedLabel ? `<small style="display:block;font-size:0.7rem;color:var(--text-muted);">${escapeHtml(bout.blueMeta.seedLabel)}${bout.blueMeta.confirmed === false ? ' (provisional)' : ''}</small>` : ''}
                 <span class="boxer-name ${bout.blueMeta?.isPlaceholder ? 'placeholder' : ''}">${escapeHtml(bout.blue)}</span>
               </div>
-              <span class="state-tag">Azul</span>
+              <span class="state-tag">${bout.blueMeta?.isByeSlot ? 'BYE' : 'Azul'}</span>
             </div>
             ${
               canEdit
@@ -1139,12 +1160,17 @@
       `;
     };
 
+    const byeNotes = [sf1, sf2, finalBout]
+      .filter((b) => b && b.isBye && b.byeNote)
+      .map((b) => `<li><strong>${escapeHtml(b.phaseLabel)}:</strong> ${escapeHtml(b.byeNote)}</li>`)
+      .join('');
+
     return `
       <div class="card">
         <div class="section-header">
           <div>
             <h3 class="section-title">Fase Final · Semifinales y Gran Final</h3>
-            <p class="section-subtitle">Los 2 primeros de cada grupo avanzan a Semifinales; los ganadores pasan a la Gran Final.</p>
+            <p class="section-subtitle">Los clasificados de cada grupo disputan la fase final rumbo a la Gran Final del jueves 17.</p>
           </div>
         </div>
         <div class="playoff-grid">
@@ -1152,6 +1178,11 @@
           ${renderPlayoffCard(sf2)}
           ${renderPlayoffCard(finalBout, 'final')}
         </div>
+        ${
+          byeNotes
+            ? `<div class="footnote-box" style="margin-top:12px;"><strong>Nota oficial de la llave:</strong><ul class="footnote-list">${byeNotes}</ul></div>`
+            : ''
+        }
       </div>
     `;
   }
@@ -1354,11 +1385,13 @@
                 const blueName = b.blue || 'Por definir';
                 const redClass = b.winnerSide === 'red' ? 'winner' : b.winnerSide === 'blue' ? 'loser' : '';
                 const blueClass = b.winnerSide === 'blue' ? 'winner' : b.winnerSide === 'red' ? 'loser' : '';
-                const canEdit = state.adminMode && !b.redMeta?.isPlaceholder && !b.blueMeta?.isPlaceholder;
+                const canEdit = state.adminMode && !b.isBye && !b.redMeta?.isPlaceholder && !b.blueMeta?.isPlaceholder;
                 const boutLabel = b.phaseLabel ? b.phaseLabel : `Pelea #${b.number}`;
 
                 let statusHtml = `<span class="badge badge-slate">Por pelear</span>`;
-                if (b.isCompleted) {
+                if (b.isBye) {
+                  statusHtml = `<span class="badge badge-gold">Pase directo (BYE)</span>`;
+                } else if (b.isCompleted) {
                   if (b.isDoubleWalkover || b.winnerSide === 'none') {
                     statusHtml = `
                       <span class="badge badge-slate">Doble W.O.</span>
@@ -1521,7 +1554,9 @@
               const opp = isRed ? b.blue : b.red;
               const sessionShort = b.session ? ` · ${b.session}` : '';
               let statusBadge = `<span class="badge badge-slate">${escapeHtml(b.dayLabel)}${escapeHtml(sessionShort)}</span>`;
-              if (b.isCompleted) {
+              if (b.isBye) {
+                statusBadge = `<span class="badge badge-gold">Pase directo · Final</span>`;
+              } else if (b.isCompleted) {
                 if (b.isDoubleWalkover || b.winnerSide === 'none') {
                   statusBadge = `<span class="badge badge-slate">Doble W.O. · DWO</span>`;
                 } else {
@@ -1534,7 +1569,7 @@
                 <li>
                   <span class="athlete-bout-opp">
                     <span class="badge ${isRed ? 'badge-red-corner' : 'badge-blue-corner'}">${isRed ? 'Roja' : 'Azul'}</span>
-                    <span class="athlete-opp-name">vs ${escapeHtml(opp)}</span>
+                    <span class="athlete-opp-name">${b.isBye ? escapeHtml(opp) : `vs ${escapeHtml(opp)}`}</span>
                   </span>
                   ${statusBadge}
                 </li>

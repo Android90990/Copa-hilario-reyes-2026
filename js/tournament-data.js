@@ -2111,17 +2111,18 @@
               "number": 77,
               "phaseLabel": "Semifinal 2 · #77",
               "group": "PLAYOFF",
+              "isBye": true,
+              "byeNote": "En el Grupo A solo se presentó Jorge Carreño; el 1.º del Grupo B no pelea en semifinales y avanza directo a la Gran Final.",
               "redPlaceholder": "1.º Lugar Grupo B",
-              "bluePlaceholder": "2.º Lugar Grupo A",
+              "bluePlaceholder": "Sin rival (Grupo A)",
               "redSource": {
                 "type": "groupRank",
                 "group": "B",
                 "rank": 1
               },
               "blueSource": {
-                "type": "groupRank",
-                "group": "A",
-                "rank": 2
+                "type": "bye",
+                "label": "Sin rival (Grupo A)"
               }
             }
           ]
@@ -2143,7 +2144,7 @@
               "phaseLabel": "Gran Final · #123",
               "group": "PLAYOFF",
               "redPlaceholder": "Ganador Semifinal 1",
-              "bluePlaceholder": "Ganador Semifinal 2",
+              "bluePlaceholder": "1.º Lugar Grupo B (Pase directo)",
               "redSource": {
                 "type": "boutWinner",
                 "boutId": "70-SF1"
