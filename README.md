@@ -6,8 +6,8 @@ Página web interactiva para consultar **día a día** los combates, resultados 
 - **Resumen**: Avance global del torneo, tarjetas KPI con detalle desplegable, calendario de los 6 días de competencia y guía rápida del reglamento.
 - **Posiciones**: Tablas resumidas por rama (Femenil y Varonil) y división, con buscador por categoría o boxeador.
 - **Categorías (14 Divisiones)**: Selector de división con tabla oficial de posiciones (puntos y desempates: resultado directo, detenciones `KO/TKO/RSC/ABD/DQ`, `DU 5-0`, `DD 4-1`, `DD 3-2`, diferencial de tarjetas), tabla de cruces Round Robin, llave de Semifinales/Final en **70 kg Varonil** (única categoría en grupos) y calendario completo de jornadas.
-- **Día a Día**: Combates por jornada en el orden oficial del ring (Sábado 12: Varonil primero y Femenil después; Domingo 13 a Jueves 17: Femenil primero y Varonil después), con filtros por rama, sesión y estado, además de la vista de cómo quedaron las tablas al cierre de ese día.
-- **Horarios**: Programa completo por día y sesión (`12:00 hrs` y `17:00 hrs`; Domingo 13 en función única `15:00 hrs`) con buscador por boxeador o categoría.
+- **Día a Día**: Combates por jornada en el orden oficial del ring (Sábado 12: Varonil primero y Femenil después; Domingo 13: Femenil primero y Varonil después; Lunes 14 a Jueves 17: categorías intercaladas Femenil / Varonil), con filtros por rama, sesión y estado, además de la vista de cómo quedaron las tablas al cierre de ese día.
+- **Horarios**: Programa completo por día y sesión (`12:00 hrs` y `17:00 hrs` el sábado 12; función única `15:00 hrs` del domingo 13 al miércoles 16; función única `13:00 hrs` el jueves 17) con buscador por boxeador o categoría.
 - **Boxeadores**: Directorio agrupado por rama y división de peso con récord y combates programados de cada participante.
 - **Modo Organizador (oculto al público)**: Accesible únicamente agregando `?admin=1` a la URL para capturar resultados pelea por pelea o importar el archivo Excel (`.xlsx`) actualizado.
 
