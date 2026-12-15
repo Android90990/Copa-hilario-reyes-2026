@@ -449,11 +449,12 @@
     const getSessionOrder = (session) => {
       const s = String(session || '').toLowerCase();
       if (s.includes('12:00')) return 1;
-      if (s.includes('15:00')) return 2;
-      if (s.includes('17:00')) return 3;
-      if (s.includes('funci')) return 4;
-      if (s.includes('semifinal')) return 5;
-      if (s.includes('final')) return 6;
+      if (s.includes('13:00')) return 2;
+      if (s.includes('15:00')) return 3;
+      if (s.includes('17:00')) return 4;
+      if (s.includes('funci')) return 5;
+      if (s.includes('semifinal')) return 6;
+      if (s.includes('final')) return 7;
       return 10;
     };
 

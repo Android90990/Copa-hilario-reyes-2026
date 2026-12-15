@@ -69,7 +69,7 @@
       "shortLabel": "Jue 17 Dic",
       "fullDate": "Jueves 17 de Diciembre",
       "plannedBouts": 21,
-      "program": "Gran Cierre · Función única (15:00 hrs): 21 peleas intercaladas · 1 Final Playoff (70 kg) + 9 Finales Round Robin (10 campeones)"
+      "program": "Gran Cierre · Función única (13:00 hrs): 21 peleas intercaladas · 1 Final Playoff (70 kg) + 9 Finales Round Robin (10 campeones)"
     }
   ];
 
@@ -432,9 +432,9 @@
         {
           "id": "W54-J5",
           "number": 5,
-          "title": "JORNADA 5 (CIERRE) · Jueves 17 de Diciembre (15:00 hrs)",
+          "title": "JORNADA 5 (CIERRE) · Jueves 17 de Diciembre (13:00 hrs)",
           "dayId": "2026-12-17",
-          "session": "15:00 hrs",
+          "session": "13:00 hrs",
           "note": "Cierre de categoría",
           "isClosing": true,
           "resting": "LUZ ADRIANA CAÑEDO (MOR)",
@@ -666,9 +666,9 @@
         {
           "id": "W57-J5",
           "number": 5,
-          "title": "JORNADA 5 (CIERRE) · Jueves 17 de Diciembre (15:00 hrs)",
+          "title": "JORNADA 5 (CIERRE) · Jueves 17 de Diciembre (13:00 hrs)",
           "dayId": "2026-12-17",
-          "session": "15:00 hrs",
+          "session": "13:00 hrs",
           "note": "Cierre de categoría",
           "isClosing": true,
           "resting": null,
@@ -999,9 +999,9 @@
         {
           "id": "W65-J5",
           "number": 5,
-          "title": "JORNADA 5 (CIERRE) · Jueves 17 de Diciembre (15:00 hrs)",
+          "title": "JORNADA 5 (CIERRE) · Jueves 17 de Diciembre (13:00 hrs)",
           "dayId": "2026-12-17",
-          "session": "15:00 hrs",
+          "session": "13:00 hrs",
           "note": "Cierre de categoría",
           "isClosing": true,
           "resting": "SUZETH RAMIREZ (CHIH)",
@@ -1259,9 +1259,9 @@
         {
           "id": "W75-J3",
           "number": 3,
-          "title": "JORNADA 3 (CIERRE) · Jueves 17 de Diciembre (15:00 hrs)",
+          "title": "JORNADA 3 (CIERRE) · Jueves 17 de Diciembre (13:00 hrs)",
           "dayId": "2026-12-17",
-          "session": "15:00 hrs",
+          "session": "13:00 hrs",
           "note": "Cierre de categoría",
           "isClosing": true,
           "resting": null,
@@ -1493,9 +1493,9 @@
         {
           "id": "55-J5",
           "number": 5,
-          "title": "JORNADA 5 (CIERRE) · Jueves 17 de Diciembre (15:00 hrs)",
+          "title": "JORNADA 5 (CIERRE) · Jueves 17 de Diciembre (13:00 hrs)",
           "dayId": "2026-12-17",
-          "session": "15:00 hrs",
+          "session": "13:00 hrs",
           "note": "Cierre de categoría",
           "isClosing": true,
           "resting": null,
@@ -1736,9 +1736,9 @@
         {
           "id": "60-J5",
           "number": 5,
-          "title": "JORNADA 5 (CIERRE) · Jueves 17 de Diciembre (15:00 hrs)",
+          "title": "JORNADA 5 (CIERRE) · Jueves 17 de Diciembre (13:00 hrs)",
           "dayId": "2026-12-17",
-          "session": "15:00 hrs",
+          "session": "13:00 hrs",
           "note": "Cierre de categoría",
           "isClosing": true,
           "resting": null,
@@ -2130,9 +2130,9 @@
         {
           "id": "70-F",
           "number": 5,
-          "title": "FASE FINAL · GRAN FINAL (Jueves 17 de Diciembre · 15:00 hrs)",
+          "title": "FASE FINAL · GRAN FINAL (Jueves 17 de Diciembre · 13:00 hrs)",
           "dayId": "2026-12-17",
-          "session": "15:00 hrs",
+          "session": "13:00 hrs",
           "note": "Gran Cierre",
           "isPlayoff": true,
           "isClosing": true,
@@ -2323,9 +2323,9 @@
         {
           "id": "80-J5",
           "number": 5,
-          "title": "JORNADA 5 (CIERRE) · Jueves 17 de Diciembre (15:00 hrs)",
+          "title": "JORNADA 5 (CIERRE) · Jueves 17 de Diciembre (13:00 hrs)",
           "dayId": "2026-12-17",
-          "session": "15:00 hrs",
+          "session": "13:00 hrs",
           "note": "Cierre de categoría",
           "isClosing": true,
           "resting": "HECTOR ALBERTO SANTANA (CHIH)",
@@ -2517,9 +2517,9 @@
         {
           "id": "90-J5",
           "number": 5,
-          "title": "JORNADA 5 (CIERRE) · Jueves 17 de Diciembre (15:00 hrs)",
+          "title": "JORNADA 5 (CIERRE) · Jueves 17 de Diciembre (13:00 hrs)",
           "dayId": "2026-12-17",
-          "session": "15:00 hrs",
+          "session": "13:00 hrs",
           "note": "Cierre de categoría",
           "isClosing": true,
           "resting": "AXEL EFRAIN MORALES (OAX)",
@@ -2625,9 +2625,9 @@
         {
           "id": "90+-J3",
           "number": 3,
-          "title": "JORNADA 3 (CIERRE) · Jueves 17 de Diciembre (15:00 hrs)",
+          "title": "JORNADA 3 (CIERRE) · Jueves 17 de Diciembre (13:00 hrs)",
           "dayId": "2026-12-17",
-          "session": "15:00 hrs",
+          "session": "13:00 hrs",
           "note": "Cierre de categoría",
           "isClosing": true,
           "resting": "CARLOS GOMEZ (CDMX)",

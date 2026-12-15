@@ -159,11 +159,12 @@
   function getSessionRank(session) {
     const norm = stripAccents(session);
     if (norm.includes('12:00')) return 1;
-    if (norm.includes('15:00')) return 2;
-    if (norm.includes('17:00')) return 3;
-    if (norm.includes('funcion')) return 4;
-    if (norm.includes('semifinal')) return 5;
-    if (norm.includes('final')) return 6;
+    if (norm.includes('13:00')) return 2;
+    if (norm.includes('15:00')) return 3;
+    if (norm.includes('17:00')) return 4;
+    if (norm.includes('funcion')) return 5;
+    if (norm.includes('semifinal')) return 6;
+    if (norm.includes('final')) return 7;
     return 10;
   }
 
@@ -485,7 +486,7 @@
                 ? `<li><strong>Grupos y Finales (${escapeHtml(getPlayoffDivisionsLabel(DATA))}):</strong> Los 2 mejores del Grupo A y del Grupo B avanzan a Semifinales y Gran Final; el resto de las categorías se definen en todos contra todos.</li>`
                 : `<li><strong>Formato:</strong> Todas las categorías se disputan en todos contra todos.</li>`
             }
-            <li><strong>Horarios y orden:</strong> Sábado 12 en dos sesiones (<strong>12:00 hrs</strong> y <strong>17:00 hrs</strong>, Varonil primero y Femenil después). Del <strong>domingo 13 al jueves 17</strong> en función única a las <strong>15:00 hrs</strong> (domingo 13: Femenil primero, Varonil después; lunes 14 a jueves 17: categorías intercaladas Femenil / Varonil).</li>
+            <li><strong>Horarios y orden:</strong> Sábado 12 en dos sesiones (<strong>12:00 hrs</strong> y <strong>17:00 hrs</strong>, Varonil primero y Femenil después). Del <strong>domingo 13 al miércoles 16</strong> en función única a las <strong>15:00 hrs</strong> (domingo 13: Femenil primero, Varonil después; lunes 14 a miércoles 16: categorías intercaladas Femenil / Varonil). <strong>Jueves 17 (Gran Cierre):</strong> función única a las <strong>13:00 hrs</strong> (categorías intercaladas Femenil / Varonil).</li>
           </ul>
         </div>
       </div>
@@ -1328,6 +1329,7 @@
     const sessionIcon = (s) => {
       const norm = stripAccents(s);
       if (norm.includes('12:00')) return '🕛 Sesión 1 · 12:00 hrs';
+      if (norm.includes('13:00')) return '🕐 Función Única · 13:00 hrs';
       if (norm.includes('15:00')) return '🕒 Función Única · 15:00 hrs';
       if (norm.includes('17:00')) return '🕔 Sesión 2 · 17:00 hrs';
       if (norm.includes('semifinal')) return '🥊 Semifinales';
@@ -1370,6 +1372,8 @@
             ? 'Dos sesiones: 12:00 hrs y 17:00 hrs · Orden oficial del sorteo (Varonil primero, Femenil después)'
             : isSunday(day)
             ? 'Función única: 15:00 hrs · Femenil primero, Varonil después'
+            : orderedSessions.length === 1 && /13:00/.test(orderedSessions[0])
+            ? 'Gran Cierre · Función única: 13:00 hrs · Categorías intercaladas (Femenil / Varonil)'
             : orderedSessions.length === 1 && /15:00/.test(orderedSessions[0])
             ? 'Función única: 15:00 hrs · Categorías intercaladas (Femenil / Varonil)'
             : orderedSessions.some((s) => /12:00|17:00/.test(s))
@@ -1474,7 +1478,7 @@
         <div class="section-header">
           <div>
             <h2 class="section-title">Horarios y Programa de Peleas</h2>
-            <p class="section-subtitle">Consulta qué día y a qué hora sube cada boxeador al ring. Sábado 12 con dos sesiones (12:00 y 17:00 hrs); del domingo 13 al jueves 17 en función única a las 15:00 hrs.</p>
+            <p class="section-subtitle">Consulta qué día y a qué hora sube cada boxeador al ring. Sábado 12 con dos sesiones (12:00 y 17:00 hrs); domingo 13 al miércoles 16 en función única a las 15:00 hrs; jueves 17 (Gran Cierre) en función única a las 13:00 hrs.</p>
           </div>
         </div>
         <div class="filter-bar" style="margin-bottom:0;">
@@ -1501,7 +1505,8 @@
           <ul class="footnote-list">
             <li><strong>Sábado 12 de diciembre:</strong> Dos sesiones — <strong>12:00 hrs</strong> (Sesión 1) y <strong>17:00 hrs</strong> (Sesión 2), Varonil primero y Femenil después.</li>
             <li><strong>Domingo 13 de diciembre:</strong> Función única a las <strong>15:00 hrs</strong> (Femenil primero, Varonil después).</li>
-            <li><strong>Lunes 14 al jueves 17 de diciembre:</strong> Función única a las <strong>15:00 hrs</strong> con categorías intercaladas (Femenil / Varonil).</li>
+            <li><strong>Lunes 14 al miércoles 16 de diciembre:</strong> Función única a las <strong>15:00 hrs</strong> con categorías intercaladas (Femenil / Varonil).</li>
+            <li><strong>Jueves 17 de diciembre (Gran Cierre):</strong> Función única a las <strong>13:00 hrs</strong> con categorías intercaladas (Femenil / Varonil).</li>
           </ul>
         </div>
       </div>
