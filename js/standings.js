@@ -4,12 +4,13 @@
   const STOPPAGE_METHODS = new Set(['KO', 'TKO', 'RSC', 'ABD', 'DQ']);
   const CARD_DIFF_BY_METHOD = {
     'DU (5-0)': 5,
+    'DM (4-0)': 4,
     'DD (4-1)': 3,
     'DD (3-2)': 1
   };
 
   function isDoubleWalkover(result) {
-    return Boolean(result && (result.winner === 'none' || result.method === 'DWO'));
+    return Boolean(result && (result.winner === 'none' || result.method === 'DWO' || result.method === 'NC'));
   }
 
   function isResultCompleted(result) {
@@ -164,7 +165,7 @@
         winnerStats.stoppages += 1;
       } else if (method === 'DU (5-0)') {
         winnerStats.du50 += 1;
-      } else if (method === 'DD (4-1)') {
+      } else if (method === 'DD (4-1)' || method === 'DM (4-0)') {
         winnerStats.dd41 += 1;
       } else if (method === 'DD (3-2)') {
         winnerStats.dd32 += 1;
@@ -578,11 +579,360 @@
     };
   }
 
+  function computeDivisionMedalStatus(division, divState, resultsMap, sanctionsMap) {
+    const activeResults = resultsMap || {};
+    const remaining = Math.max(0, (divState.totalBouts || 0) - (divState.totalCompleted || 0));
+    const isComplete = Boolean(divState.isComplete);
+    const notes = [];
+
+    if (division.format === 'groups-playoff') {
+      const sf1 = divState.resolvedBoutsById[`${division.id}-SF1`];
+      const sf2 = divState.resolvedBoutsById[`${division.id}-SF2`];
+      const finalBout = divState.resolvedBoutsById[`${division.id}-FINAL`];
+
+      const getLoser = (bout) => {
+        if (!bout || !bout.isCompleted || bout.isBye || bout.isDoubleWalkover || !bout.winnerSide) return null;
+        if (bout.winnerSide === 'red') return { name: bout.blue, state: bout.blueState };
+        if (bout.winnerSide === 'blue') return { name: bout.red, state: bout.redState };
+        return null;
+      };
+
+      const finalReady =
+        finalBout &&
+        finalBout.red &&
+        finalBout.blue &&
+        !finalBout.redMeta?.isPlaceholder &&
+        !finalBout.blueMeta?.isPlaceholder;
+
+      const finalDone = Boolean(finalBout && finalBout.isCompleted && finalBout.winnerName);
+      const finalLoser = getLoser(finalBout);
+      const sf1Loser = getLoser(sf1);
+
+      let bronze2Confirmed = null;
+      if (sf2 && sf2.isBye) {
+        const byeGroupId = sf2.redSource?.group || 'B';
+        const byeGroupDone = Boolean(divState.groupCompleted?.[byeGroupId]?.isComplete);
+        const thirdRow = byeGroupDone ? (divState.groupStandings?.[byeGroupId] || [])[2] : null;
+        if (thirdRow) {
+          bronze2Confirmed = { name: thirdRow.name, state: thirdRow.state };
+        }
+      } else {
+        bronze2Confirmed = getLoser(sf2);
+      }
+
+      const slots = [
+        {
+          slotIndex: 0,
+          placeLabel: '1.º',
+          medal: 'ORO',
+          medalKey: 'gold',
+          confirmed: finalDone,
+          name: finalDone ? finalBout.winnerName : null,
+          state: finalDone ? finalBout.winnerState : '',
+          provisionalName: finalDone
+            ? finalBout.winnerName
+            : finalReady
+            ? `Pendiente · Ganador (${finalBout.red} vs. ${finalBout.blue})`
+            : 'Pendiente · Ganador de Gran Final',
+          provisionalState: finalDone ? finalBout.winnerState : '',
+          tied: false,
+          pendingHint: finalDone
+            ? null
+            : finalReady
+            ? `Gran Final: ${finalBout.red} vs. ${finalBout.blue}`
+            : 'Por definir en Gran Final'
+        },
+        {
+          slotIndex: 1,
+          placeLabel: '2.º',
+          medal: 'PLATA',
+          medalKey: 'silver',
+          confirmed: Boolean(finalLoser),
+          name: finalLoser ? finalLoser.name : null,
+          state: finalLoser ? finalLoser.state : '',
+          provisionalName: finalLoser ? finalLoser.name : 'Pendiente · Subcampeón de Gran Final',
+          provisionalState: finalLoser ? finalLoser.state : '',
+          tied: false,
+          pendingHint: finalLoser
+            ? null
+            : finalReady
+            ? `Gran Final: ${finalBout.red} vs. ${finalBout.blue}`
+            : 'Por definir en Gran Final'
+        },
+        {
+          slotIndex: 2,
+          placeLabel: '3.º',
+          medal: 'BRONCE',
+          medalKey: 'bronze',
+          confirmed: Boolean(sf1Loser),
+          name: sf1Loser ? sf1Loser.name : null,
+          state: sf1Loser ? sf1Loser.state : '',
+          provisionalName: sf1Loser ? sf1Loser.name : 'Pendiente · Semifinal 1',
+          provisionalState: sf1Loser ? sf1Loser.state : '',
+          tied: false,
+          pendingHint: sf1Loser ? null : 'Por definir en Semifinal 1'
+        },
+        {
+          slotIndex: 3,
+          placeLabel: '4.º',
+          medal: 'BRONCE',
+          medalKey: 'bronze',
+          confirmed: Boolean(bronze2Confirmed),
+          name: bronze2Confirmed ? bronze2Confirmed.name : null,
+          state: bronze2Confirmed ? bronze2Confirmed.state : '',
+          provisionalName: bronze2Confirmed ? bronze2Confirmed.name : 'Pendiente · Semifinal 2',
+          provisionalState: bronze2Confirmed ? bronze2Confirmed.state : '',
+          tied: false,
+          pendingHint: bronze2Confirmed ? null : 'Por definir en Semifinal 2'
+        }
+      ];
+
+      const clinchedAny = [];
+      if (!finalDone && finalBout) {
+        if (finalBout.red && !finalBout.redMeta?.isPlaceholder && finalBout.redMeta?.confirmed) {
+          clinchedAny.push({ name: finalBout.red, state: finalBout.redState, rangeLabel: 'Oro o Plata' });
+        }
+        if (finalBout.blue && !finalBout.blueMeta?.isPlaceholder && finalBout.blueMeta?.confirmed) {
+          clinchedAny.push({ name: finalBout.blue, state: finalBout.blueState, rangeLabel: 'Oro o Plata' });
+        }
+      }
+
+      return { division, isComplete, remaining, slots, clinchedAny, notes };
+    }
+
+    // Round-Robin division
+    const grp = division.groups[0];
+    const grpId = grp?.id || 'GENERAL';
+    const currentRows = divState.groupStandings?.[grpId] || [];
+    const maxSlots = Math.min(4, currentRows.length);
+    const medalDefs = [
+      { defaultPlace: '1.º', medal: 'ORO', medalKey: 'gold' },
+      { defaultPlace: '2.º', medal: 'PLATA', medalKey: 'silver' },
+      { defaultPlace: '3.º', medal: 'BRONCE', medalKey: 'bronze' },
+      { defaultPlace: '4.º', medal: 'BRONCE', medalKey: 'bronze' }
+    ];
+
+    if (currentRows.length === 3) {
+      notes.push('Categoría de 3 boxeadores: se premian 1.º Oro, 2.º Plata y 3.º Bronce.');
+    }
+
+    if (isComplete) {
+      const slots = [];
+      for (let i = 0; i < maxSlots; i++) {
+        const r = currentRows[i];
+        const def = medalDefs[i];
+        const placeLabel = r ? `${r.rank}.º${r.tied ? '*' : ''}` : def.defaultPlace;
+        slots.push({
+          slotIndex: i,
+          placeLabel,
+          medal: def.medal,
+          medalKey: def.medalKey,
+          confirmed: true,
+          name: r ? r.name : null,
+          state: r ? r.state : '',
+          provisionalName: r ? r.name : 'Por definir',
+          provisionalState: r ? r.state : '',
+          tied: Boolean(r && r.tied),
+          pendingHint: null
+        });
+      }
+
+      const tiedAtTop = slots.some((s, idx) => s.tied && idx < 2);
+      const fourthRow = currentRows[3];
+      const fifthRow = currentRows[4];
+      const tiedFourthFifth = Boolean(fourthRow && fifthRow && fourthRow.rank === fifthRow.rank);
+      if (tiedAtTop) {
+        notes.push('Atención: existe empate (*) en los dos primeros puestos; confirmar desempate con Dirección Técnica.');
+      }
+      if (tiedFourthFifth) {
+        notes.push(`Atención: empate (*) en el 4.º puesto junto con ${fifthRow.name}; confirmar con Dirección Técnica.`);
+      }
+
+      return { division, isComplete: true, remaining: 0, slots, clinchedAny: [], notes };
+    }
+
+    // Division still in progress: run strict mathematical clinch simulation when <= 4 bouts remain
+    const groupBouts = division.jornadas.flatMap((j) => j.bouts).filter((b) => b.group === grpId);
+    const pendingBouts = groupBouts.filter((b) => !isResultCompleted(activeResults[b.id]));
+
+    const slots = medalDefs.slice(0, maxSlots).map((def, i) => {
+      const prov = currentRows[i];
+      return {
+        slotIndex: i,
+        placeLabel: def.defaultPlace,
+        medal: def.medal,
+        medalKey: def.medalKey,
+        confirmed: false,
+        name: null,
+        state: '',
+        provisionalName: prov ? prov.name : 'Por definir',
+        provisionalState: prov ? prov.state : '',
+        tied: false,
+        pendingHint: 'Por definir'
+      };
+    });
+
+    const clinchedAny = [];
+
+    if (pendingBouts.length > 0 && pendingBouts.length <= 4 && grp) {
+      const outcomesPerBout =
+        pendingBouts.length <= 3
+          ? [
+              { winner: 'red', method: 'KO' },
+              { winner: 'red', method: 'DU (5-0)' },
+              { winner: 'red', method: 'W.O.' },
+              { winner: 'blue', method: 'KO' },
+              { winner: 'blue', method: 'DU (5-0)' },
+              { winner: 'blue', method: 'W.O.' },
+              { winner: 'none', method: 'DWO' }
+            ]
+          : [
+              { winner: 'red', method: 'KO' },
+              { winner: 'red', method: 'DU (5-0)' },
+              { winner: 'blue', method: 'KO' },
+              { winner: 'blue', method: 'DU (5-0)' },
+              { winner: 'none', method: 'DWO' }
+            ];
+
+      const possibleMedals = new Map();
+      const possibleSlots = new Map();
+      for (const bx of grp.boxers) {
+        possibleMedals.set(bx.name, new Set());
+        possibleSlots.set(bx.name, new Set());
+      }
+
+      const simResults = { ...activeResults };
+      const slotToMedal = (idx) => {
+        if (idx === 0) return 'gold';
+        if (idx === 1) return 'silver';
+        if (idx < maxSlots) return 'bronze';
+        return 'none';
+      };
+
+      const recurse = (depth) => {
+        if (depth === pendingBouts.length) {
+          const finalRows = computeGroupStandings(grp.boxers, groupBouts, simResults, sanctionsMap);
+          // Group indices by rank so any tie spans all its indices conservatively
+          const rankIndices = new Map();
+          finalRows.forEach((row, idx) => {
+            if (!rankIndices.has(row.rank)) rankIndices.set(row.rank, []);
+            rankIndices.get(row.rank).push(idx);
+          });
+          for (const row of finalRows) {
+            const idxs = rankIndices.get(row.rank);
+            const medSet = possibleMedals.get(row.name);
+            const slSet = possibleSlots.get(row.name);
+            for (const i of idxs) {
+              medSet.add(slotToMedal(i));
+              slSet.add(i < maxSlots ? i : maxSlots);
+            }
+          }
+          return;
+        }
+        const bout = pendingBouts[depth];
+        for (const outcome of outcomesPerBout) {
+          simResults[bout.id] = outcome;
+          recurse(depth + 1);
+        }
+      };
+
+      recurse(0);
+
+      const confirmedNames = new Set();
+      const currentOrder = new Map(currentRows.map((r, i) => [r.name, i]));
+
+      // Check exact Gold (slot 0) and exact Silver (slot 1)
+      for (const [slotIdx, targetMedal] of [
+        [0, 'gold'],
+        [1, 'silver']
+      ]) {
+        if (slotIdx >= maxSlots) continue;
+        const exact = grp.boxers.filter((bx) => {
+          const ms = possibleMedals.get(bx.name);
+          return ms.size === 1 && ms.has(targetMedal);
+        });
+        if (exact.length === 1) {
+          slots[slotIdx].confirmed = true;
+          slots[slotIdx].name = exact[0].name;
+          slots[slotIdx].state = exact[0].state;
+          slots[slotIdx].provisionalName = exact[0].name;
+          slots[slotIdx].provisionalState = exact[0].state;
+          slots[slotIdx].pendingHint = null;
+          confirmedNames.add(exact[0].name);
+        }
+      }
+
+      // Check exact Bronze (slots 2 and 3)
+      const exactBronzes = grp.boxers
+        .filter((bx) => {
+          const ms = possibleMedals.get(bx.name);
+          return ms.size === 1 && ms.has('bronze');
+        })
+        .sort((a, b) => (currentOrder.get(a.name) ?? 99) - (currentOrder.get(b.name) ?? 99));
+
+      const placeBronze = (bx, preferredIdx) => {
+        if (preferredIdx < maxSlots && !slots[preferredIdx].confirmed) {
+          slots[preferredIdx].confirmed = true;
+          slots[preferredIdx].name = bx.name;
+          slots[preferredIdx].state = bx.state;
+          slots[preferredIdx].provisionalName = bx.name;
+          slots[preferredIdx].provisionalState = bx.state;
+          slots[preferredIdx].pendingHint = null;
+          confirmedNames.add(bx.name);
+          return true;
+        }
+        for (const idx of [2, 3]) {
+          if (idx < maxSlots && !slots[idx].confirmed) {
+            slots[idx].confirmed = true;
+            slots[idx].name = bx.name;
+            slots[idx].state = bx.state;
+            slots[idx].provisionalName = bx.name;
+            slots[idx].provisionalState = bx.state;
+            slots[idx].pendingHint = null;
+            confirmedNames.add(bx.name);
+            return true;
+          }
+        }
+        return false;
+      };
+
+      // Place strict slot-2 or strict slot-3 bronzes first, then flexible {2,3} bronzes
+      const flexBronzes = [];
+      for (const bx of exactBronzes) {
+        const ss = possibleSlots.get(bx.name);
+        if (ss.size === 1 && ss.has(2)) placeBronze(bx, 2);
+        else if (ss.size === 1 && ss.has(3)) placeBronze(bx, 3);
+        else flexBronzes.push(bx);
+      }
+      for (const bx of flexBronzes) {
+        placeBronze(bx, 2);
+      }
+
+      // Remaining boxers who mathematically clinched AT LEAST A MEDAL (no 'none' possible)
+      const sortedBoxers = [...grp.boxers].sort(
+        (a, b) => (currentOrder.get(a.name) ?? 99) - (currentOrder.get(b.name) ?? 99)
+      );
+      for (const bx of sortedBoxers) {
+        if (confirmedNames.has(bx.name)) continue;
+        const ms = possibleMedals.get(bx.name);
+        if (ms.size > 0 && !ms.has('none')) {
+          let rangeLabel = 'Medalla asegurada';
+          if (ms.size === 2 && ms.has('gold') && ms.has('silver')) rangeLabel = 'Oro o Plata';
+          else if (ms.size === 2 && ms.has('silver') && ms.has('bronze')) rangeLabel = 'Plata o Bronce';
+          clinchedAny.push({ name: bx.name, state: bx.state, rangeLabel });
+        }
+      }
+    }
+
+    return { division, isComplete: false, remaining, slots, clinchedAny, notes };
+  }
+
   const ENGINE = {
     STOPPAGE_METHODS,
     CARD_DIFF_BY_METHOD,
     computeGroupStandings,
     computeDivisionState,
+    computeDivisionMedalStatus,
     computeTournamentSnapshot
   };
 

@@ -13,6 +13,9 @@
     selectedKpi: null, // null | 'progress' | 'divisions' | 'boxers' | 'days'
     posicionesGenderFilter: 'ALL',
     posicionesSearch: '',
+    medalleroGenderFilter: 'ALL',
+    medalleroStatusFilter: 'ALL',
+    medalleroSearch: '',
     selectedDayId: DEFAULT_DATA.COMPETITION_DAYS[0].id,
     dayFilterGender: 'ALL',
     dayFilterSession: 'ALL',
@@ -228,14 +231,23 @@
   function formatShortMethod(code) {
     if (!code) return '';
     if (code === 'DU (5-0)') return 'DU 5-0';
+    if (code === 'DM (4-0)') return 'DM 4-0';
     if (code === 'DD (4-1)') return 'DD 4-1';
     if (code === 'DD (3-2)') return 'DD 3-2';
     return code;
   }
 
+  function getRankBadgeClass(rank, division) {
+    if (rank === 1) return 'rank-1';
+    if (rank === 2) return 'rank-2';
+    if (division && division.format === 'groups-playoff') return '';
+    if (rank === 3 || rank === 4) return 'rank-3';
+    return '';
+  }
+
   function renderDecisionTagsHtml(row, options = {}) {
     const counts = row.methodCounts || {};
-    const order = ['KO', 'RSC', 'ABD', 'DQ', 'TKO', 'DU (5-0)', 'DD (4-1)', 'DD (3-2)', 'W.O.'];
+    const order = ['KO', 'RSC', 'ABD', 'DQ', 'TKO', 'DU (5-0)', 'DM (4-0)', 'DD (4-1)', 'DD (3-2)', 'W.O.'];
     const seen = new Set();
     const entries = [];
 
@@ -255,7 +267,7 @@
       let cls = 'other';
       if (ENGINE.STOPPAGE_METHODS.has(code)) cls = 'stoppage';
       else if (code === 'DU (5-0)') cls = 'unanimous';
-      else if (code === 'DD (4-1)' || code === 'DD (3-2)') cls = 'split';
+      else if (code === 'DM (4-0)' || code === 'DD (4-1)' || code === 'DD (3-2)') cls = 'split';
       else if (code === 'W.O.') cls = 'wo';
       const shortLabel = formatShortMethod(code);
       const text = cnt > 1 ? `${cnt} ${shortLabel}` : shortLabel;
@@ -464,6 +476,7 @@
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button type="button" class="btn btn-sm btn-primary" data-jump-view="posiciones">Ver Posiciones →</button>
+            <button type="button" class="btn btn-sm btn-gold" data-jump-view="medallero">Ver Medallero →</button>
             <button type="button" class="btn btn-sm btn-secondary" data-jump-view="horarios">Ver Horarios →</button>
           </div>
         </div>
@@ -480,7 +493,7 @@
         <div class="footnote-box" style="margin-top:0;">
           <ul class="footnote-list" style="margin-top:0;">
             <li><strong>Puntos:</strong> Cada pelea ganada suma <strong>3 puntos</strong>; perder suma <strong>0 puntos</strong>.</li>
-            <li><strong>Medallas:</strong> 1.º lugar gana Oro, 2.º Plata y 3.º Bronce.</li>
+            <li><strong>Medallas:</strong> 1.º lugar gana Oro, 2.º Plata y dos 3.º lugares (3.º y 4.º en tabla) ganan Bronce.</li>
             ${
               getPlayoffDivisionsLabel(DATA)
                 ? `<li><strong>Grupos y Finales (${escapeHtml(getPlayoffDivisionsLabel(DATA))}):</strong> Los 2 mejores del Grupo A y del Grupo B avanzan a Semifinales y Gran Final; el resto de las categorías se definen en todos contra todos.</li>`
@@ -527,13 +540,13 @@
                     <ul class="mini-leader-list">
                       ${rows
                         .map((row) => {
-                          const rankClass = row.rank === 1 ? 'rank-1' : row.rank === 2 ? 'rank-2' : row.rank === 3 ? 'rank-3' : '';
+                          const rankClass = getRankBadgeClass(row.rank, div);
                           const boxerMarks = completedGroupBouts
                             .filter((b) => b.red === row.name || b.blue === row.name)
                             .map((b) => {
                               const opp = b.red === row.name ? b.blue : b.red;
                               if (b.isDoubleWalkover) {
-                                return `<span class="pos-form-mark loss" title="J${b.jornadaNumber} vs ${escapeHtml(opp)} · DWO">✕</span>`;
+                                return `<span class="pos-form-mark loss" title="J${b.jornadaNumber} vs ${escapeHtml(opp)} · ${escapeHtml(b.method || 'DWO')}">✕</span>`;
                               }
                               const won = b.winnerName === row.name;
                               const label = won ? 'Ganó' : 'Perdió';
@@ -618,12 +631,200 @@
           <ul class="footnote-list">
             <li><strong>Puntos:</strong> 3 puntos por pelea ganada · 0 puntos si pierde.</li>
             <li><strong>Marcas rápidas:</strong> <span class="pos-form-mark win" style="vertical-align:middle;">✓</span> Pelea ganada · <span class="pos-form-mark loss" style="vertical-align:middle;">✕</span> Pelea perdida (en orden de jornadas).</li>
-            <li><strong>Medallas:</strong> 1.º lugar es Oro, 2.º Plata y 3.º Bronce. Un <strong>*</strong> indica empate.</li>
+            <li><strong>Medallas:</strong> 1.º lugar es Oro, 2.º Plata y dos 3.º lugares (3.º y 4.º en tabla) son Bronce. Un <strong>*</strong> indica empate.</li>
             ${
               getPlayoffDivisionsLabel(DATA)
                 ? `<li><strong>Grupos y Finales (${escapeHtml(getPlayoffDivisionsLabel(DATA))}):</strong> Los 2 primeros del Grupo A y del Grupo B avanzan a semifinales y gran final.</li>`
                 : ''
             }
+          </ul>
+        </div>
+      </div>
+
+      ${
+        shownCount === 0
+          ? `<div class="card"><p style="margin:0;color:var(--text-muted);">No se encontraron categorías o boxeadores con ese filtro.</p></div>`
+          : sectionsHtml
+      }
+    `;
+  }
+
+  function renderMedalleroView(snapshot) {
+    const DATA = state.tournamentData;
+    const container = document.getElementById('view-medallero');
+    if (!container) return;
+
+    const q = stripAccents(state.medalleroSearch.trim());
+    const statusMap = new Map();
+    let closedDivs = 0;
+    let confirmedMedals = 0;
+    let totalMedals = 0;
+    let clinchedRangeCount = 0;
+
+    for (const div of DATA.DIVISIONS) {
+      const divState = snapshot.divisionsState[div.id];
+      const ms = ENGINE.computeDivisionMedalStatus(div, divState, state.results);
+      statusMap.set(div.id, ms);
+      if (ms.isComplete) closedDivs += 1;
+      totalMedals += ms.slots.length;
+      confirmedMedals += ms.slots.filter((s) => s.confirmed).length;
+      clinchedRangeCount += ms.clinchedAny.length;
+    }
+
+    let shownCount = 0;
+    const sectionsHtml = ['Femenil', 'Varonil']
+      .filter((rama) => state.medalleroGenderFilter === 'ALL' || state.medalleroGenderFilter === rama)
+      .map((rama) => {
+        const divs = DATA.DIVISIONS.filter((d) => {
+          if (d.gender !== rama) return false;
+          const ms = statusMap.get(d.id);
+          if (state.medalleroStatusFilter === 'CLOSED' && !ms.isComplete) return false;
+          if (state.medalleroStatusFilter === 'OPEN' && ms.isComplete) return false;
+          if (!q) return true;
+          if (stripAccents(d.name).includes(q) || stripAccents(d.shortName).includes(q)) return true;
+          if (ms.slots.some((s) => s.confirmed && stripAccents(s.name).includes(q))) return true;
+          if (ms.clinchedAny.some((c) => stripAccents(c.name).includes(q))) return true;
+          return d.groups.some((g) => g.boxers.some((b) => stripAccents(b.name).includes(q)));
+        });
+        if (divs.length === 0) return '';
+        shownCount += divs.length;
+
+        const cardsHtml = divs
+          .map((div) => {
+            const divState = snapshot.divisionsState[div.id];
+            const ms = statusMap.get(div.id);
+
+            const slotsHtml = ms.slots
+              .map((slot) => {
+                const medalLabel = `${slot.placeLabel} ${slot.medal}`;
+                if (slot.confirmed && slot.name) {
+                  return `
+                    <li class="medal-slot-row confirmed medal-${slot.medalKey}">
+                      <div class="medal-slot-left">
+                        <span class="medal-tag ${slot.medalKey}">${escapeHtml(medalLabel)}</span>
+                        <div class="medal-slot-info">
+                          <span class="medal-boxer-name">${escapeHtml(slot.name)}</span>
+                        </div>
+                      </div>
+                      <span class="medal-confirm-chip">✓ Confirmado</span>
+                    </li>
+                  `;
+                }
+                const pendingText = slot.pendingHint && slot.pendingHint !== 'Por definir'
+                  ? slot.pendingHint
+                  : 'Se define en la última jornada';
+                return `
+                  <li class="medal-slot-row pending">
+                    <div class="medal-slot-left">
+                      <span class="medal-tag ${slot.medalKey}">${escapeHtml(medalLabel)}</span>
+                      <div class="medal-slot-info">
+                        <span class="medal-boxer-pending">${escapeHtml(pendingText)}</span>
+                      </div>
+                    </div>
+                    <span class="medal-pending-chip">Por definir</span>
+                  </li>
+                `;
+              })
+              .join('');
+
+            const clinchedHtml =
+              ms.clinchedAny.length > 0
+                ? `
+                  <div class="medal-clinched-strip">
+                    <div class="medal-clinched-title">🏅 Medalla asegurada (definen color en su última pelea)</div>
+                    <div class="medal-clinched-list">
+                      ${ms.clinchedAny
+                        .map(
+                          (c) => `
+                            <span class="medal-clinched-item">
+                              <strong>${escapeHtml(c.name)}</strong>
+                              <span class="medal-clinched-range">· ${escapeHtml(c.rangeLabel)}</span>
+                            </span>
+                          `
+                        )
+                        .join('')}
+                    </div>
+                  </div>
+                `
+                : '';
+
+            const notesHtml = ms.notes
+              .map((n) => `<p class="medal-div-note">${escapeHtml(n)}</p>`)
+              .join('');
+
+            const statusBadge = ms.isComplete
+              ? `<span class="medal-status-badge complete">✓ Podio definitivo</span>`
+              : `<span class="medal-status-badge">${plural(ms.remaining, 'pelea pendiente', 'peleas pendientes')}</span>`;
+
+            return `
+              <article class="medal-div-card ${ms.isComplete ? 'is-complete' : ''}">
+                <div class="medal-div-head ${div.gender === 'Femenil' ? 'femenil' : ''}">
+                  <h3>${escapeHtml(div.name)}</h3>
+                  ${statusBadge}
+                </div>
+                <div class="medal-div-body">
+                  <ul class="medal-slot-list">${slotsHtml}</ul>
+                  ${clinchedHtml}
+                  ${notesHtml}
+                  <div class="medal-div-footer">
+                    <span>${divState.totalCompleted} / ${divState.totalBouts} combates</span>
+                    <button type="button" class="medal-jump-btn" data-jump-division="${escapeHtml(div.id)}">Ver categoría →</button>
+                  </div>
+                </div>
+              </article>
+            `;
+          })
+          .join('');
+
+        return `
+          <div class="boxer-rama-heading ${rama === 'Femenil' ? 'femenil' : ''}">
+            <span>Rama ${escapeHtml(rama)}</span>
+            <span class="badge" style="background:rgba(255,255,255,0.2);color:#fff;">${plural(divs.length, 'categoría', 'categorías')}</span>
+          </div>
+          <div class="medallero-grid">${cardsHtml}</div>
+        `;
+      })
+      .join('');
+
+    container.innerHTML = `
+      <div class="card">
+        <div class="section-header" style="margin-bottom:10px;">
+          <div>
+            <h2 class="section-title">Medallero por Categoría</h2>
+            <p class="section-subtitle">Medallas confirmadas matemáticamente hasta el momento y lugares que se definen en el cierre del torneo.</p>
+          </div>
+        </div>
+        <div class="medallero-summary-pills">
+          <span class="medallero-summary-pill gold">🏆 ${closedDivs} / ${DATA.DIVISIONS.length} categorías cerradas</span>
+          <span class="medallero-summary-pill green">✓ ${confirmedMedals} / ${totalMedals} medallas confirmadas</span>
+          ${
+            clinchedRangeCount > 0
+              ? `<span class="medallero-summary-pill">🏅 ${plural(clinchedRangeCount, 'boxeador', 'boxeadores')} con medalla asegurada (color por definir)</span>`
+              : ''
+          }
+        </div>
+        <div class="filter-bar" style="margin-top:12px;margin-bottom:0;">
+          <div class="filter-group">
+            <input type="search" id="medallero-search-input" class="text-input" placeholder="Buscar categoría o boxeador..." value="${escapeHtml(state.medalleroSearch)}" />
+            <select id="medallero-gender-select" class="select-input">
+              <option value="ALL" ${state.medalleroGenderFilter === 'ALL' ? 'selected' : ''}>Todas las ramas</option>
+              <option value="Femenil" ${state.medalleroGenderFilter === 'Femenil' ? 'selected' : ''}>Rama Femenil</option>
+              <option value="Varonil" ${state.medalleroGenderFilter === 'Varonil' ? 'selected' : ''}>Rama Varonil</option>
+            </select>
+            <select id="medallero-status-select" class="select-input">
+              <option value="ALL" ${state.medalleroStatusFilter === 'ALL' ? 'selected' : ''}>Todas las categorías</option>
+              <option value="CLOSED" ${state.medalleroStatusFilter === 'CLOSED' ? 'selected' : ''}>Solo podios definitivos</option>
+              <option value="OPEN" ${state.medalleroStatusFilter === 'OPEN' ? 'selected' : ''}>Con medallas por definir</option>
+            </select>
+            <span class="badge badge-slate">${plural(shownCount, 'categoría', 'categorías')}</span>
+          </div>
+        </div>
+        <div class="footnote-box">
+          <strong>¿Cómo se lee el Medallero?</strong>
+          <ul class="footnote-list">
+            <li><strong>Premiación oficial:</strong> En cada categoría se premia <strong>1.º Oro</strong>, <strong>2.º Plata</strong> y <strong>dos 3.º lugares de Bronce</strong> (3.º y 4.º en tabla). En categorías de 3 boxeadores se premian Oro, Plata y 1 Bronce.</li>
+            <li><strong>✓ Confirmado:</strong> Ese lugar y color de medalla ya son matemáticamente definitivos, sin importar los resultados pendientes.</li>
+            <li><strong>Medalla asegurada:</strong> El boxeador ya tiene garantizado subir al podio, pero su última pelea definirá el color de su medalla.</li>
           </ul>
         </div>
       </div>
@@ -660,9 +861,10 @@
         `;
     } else if (bout.isCompleted) {
       if (bout.isDoubleWalkover || bout.winnerSide === 'none') {
+        const noWinLabel = bout.method === 'NC' ? 'No Contest' : 'Doble W.O.';
         resultHtml = `
           <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;">
-            <span class="badge badge-slate">Doble W.O.</span>
+            <span class="badge badge-slate">${noWinLabel}</span>
             <span class="badge badge-slate">${escapeHtml(bout.method || 'DWO')}</span>
           </div>
           <span style="font-size:0.78rem;font-weight:700;color:var(--text-muted);">0 pts ambos</span>
@@ -831,13 +1033,13 @@
                 <ul class="mini-leader-list">
                   ${rows
                     .map((r) => {
-                      const rankClass = r.rank === 1 ? 'rank-1' : r.rank === 2 ? 'rank-2' : r.rank === 3 ? 'rank-3' : '';
+                      const rankClass = getRankBadgeClass(r.rank, division);
                       const boxerMarks = completedGroupBouts
                         .filter((b) => b.red === r.name || b.blue === r.name)
                         .map((b) => {
                           const opp = b.red === r.name ? b.blue : b.red;
                           if (b.isDoubleWalkover) {
-                            return `<span class="pos-form-mark loss" title="J${b.jornadaNumber} vs ${escapeHtml(opp)} · DWO">✕</span>`;
+                            return `<span class="pos-form-mark loss" title="J${b.jornadaNumber} vs ${escapeHtml(opp)} · ${escapeHtml(b.method || 'DWO')}">✕</span>`;
                           }
                           const won = b.winnerName === r.name;
                           const label = won ? 'Ganó' : 'Perdió';
@@ -944,14 +1146,14 @@
         <ul class="footnote-list">
           <li><strong>Esquina Roja vs Esquina Azul:</strong> Color asignado a cada boxeador en el ring.</li>
           <li><strong>DU (5-0):</strong> Decisión Unánime (los 5 jueces vieron ganar al mismo boxeador).</li>
-          <li><strong>DD (4-1) / DD (3-2):</strong> Decisión Dividida (ganó por mayoría de jueces).</li>
-          <li><strong>KO / TKO / RSC / ABD / DQ:</strong> Pelea ganada antes de terminar los rounds. <strong>W.O.:</strong> Ganó porque el rival no se presentó. <strong>DWO:</strong> Doble W.O. (ninguno se presentó, 0 pts ambos).</li>
+          <li><strong>DM (4-0) / DD (4-1) / DD (3-2):</strong> Decisión Mayoritaria o Dividida (ganó por mayoría de jueces).</li>
+          <li><strong>KO / TKO / RSC / ABD / DQ:</strong> Pelea ganada antes de terminar los rounds. <strong>W.O.:</strong> Ganó porque el rival no se presentó. <strong>DWO:</strong> Doble W.O. (ninguno se presentó, 0 pts ambos). <strong>NC:</strong> No Contest (sin decisión, 0 pts ambos).</li>
         </ul>
       </div>
     `;
   }
 
-  function renderStandingsTableHtml(title, rows) {
+  function renderStandingsTableHtml(title, rows, division) {
     const pointsFreq = new Map();
     for (const r of rows) {
       if (r.played > 0) {
@@ -961,7 +1163,7 @@
 
     const rowsHtml = rows
       .map((r) => {
-        const rankClass = r.rank === 1 ? 'rank-1' : r.rank === 2 ? 'rank-2' : r.rank === 3 ? 'rank-3' : '';
+        const rankClass = getRankBadgeClass(r.rank, division);
         const hasPointsTie = r.played > 0 && (pointsFreq.get(r.points) || 0) > 1;
         return `
           <tr>
@@ -1006,7 +1208,8 @@
           <ul class="footnote-list">
             <li><strong>Puntos:</strong> 3 puntos por cada pelea ganada · 0 puntos si pierde.</li>
             <li><strong>* (Asterisco):</strong> Significa que esos boxeadores están empatados en el mismo lugar.</li>
-            <li><strong>Desempates:</strong> Mientras la categoría sigue en curso, quienes tengan los mismos puntos aparecen empatados (<code>*</code>). Al concluir todas las peleas del grupo, se aplican los criterios oficiales: 1.º Quien ganó la pelea entre ambos · 2.º Más peleas por detención (KO / RSC / ABD / DQ / TKO; W.O. no cuenta) · 3.º Más decisiones unánimes (DU 5-0) · 4.º Más DD 4-1 sobre DD 3-2 · 5.º Mejor diferencia de tarjetas.</li>
+            <li><strong>Medallas:</strong> 1.º Oro, 2.º Plata y dos 3.º lugares (3.º y 4.º en tabla = Bronce; en categorías de grupos se define en Semifinales y Gran Final).</li>
+            <li><strong>Desempates:</strong> Mientras la categoría sigue en curso, quienes tengan los mismos puntos aparecen empatados (<code>*</code>). Al concluir todas las peleas del grupo, se aplican los criterios oficiales: 1.º Quien ganó la pelea entre ambos · 2.º Más peleas por detención (KO / RSC / ABD / DQ / TKO; W.O. no cuenta) · 3.º Más decisiones unánimes (DU 5-0) · 4.º Más DM 4-0 / DD 4-1 sobre DD 3-2 · 5.º Mejor diferencia de tarjetas.</li>
           </ul>
         </div>
       </div>
@@ -1233,7 +1436,7 @@
     };
 
     const tablesHtml = division.groups
-      .map((grp) => renderStandingsTableHtml(`${grp.name} · ${division.divisionTitle}`, divState.groupStandings[grp.id] || []))
+      .map((grp) => renderStandingsTableHtml(`${grp.name} · ${division.divisionTitle}`, divState.groupStandings[grp.id] || [], division))
       .join('');
 
     const matricesHtml = division.groups.map((grp) => renderRoundRobinMatrix(grp, divState)).join('');
@@ -1397,8 +1600,9 @@
                   statusHtml = `<span class="badge badge-gold">Pase directo (BYE)</span>`;
                 } else if (b.isCompleted) {
                   if (b.isDoubleWalkover || b.winnerSide === 'none') {
+                    const noWinLabel = b.method === 'NC' ? 'No Contest' : 'Doble W.O.';
                     statusHtml = `
-                      <span class="badge badge-slate">Doble W.O.</span>
+                      <span class="badge badge-slate">${noWinLabel}</span>
                       <span class="badge badge-slate">${escapeHtml(formatShortMethod(b.method || 'DWO'))}</span>
                     `;
                   } else {
@@ -1543,7 +1747,7 @@
 
       const cardsHtml = filteredBoxers
         .map((a) => {
-          const rankClass = a.rank === 1 ? 'rank-1' : a.rank === 2 ? 'rank-2' : a.rank === 3 ? 'rank-3' : '';
+          const rankClass = getRankBadgeClass(a.rank, div);
           const bouts = divState.jornadas.flatMap((j) =>
             j.bouts
               .filter((b) => b.red === a.name || b.blue === a.name)
@@ -1563,7 +1767,8 @@
                 statusBadge = `<span class="badge badge-gold">Pase directo · Final</span>`;
               } else if (b.isCompleted) {
                 if (b.isDoubleWalkover || b.winnerSide === 'none') {
-                  statusBadge = `<span class="badge badge-slate">Doble W.O. · DWO</span>`;
+                  const noWinText = b.method === 'NC' ? 'No Contest · NC' : 'Doble W.O. · DWO';
+                  statusBadge = `<span class="badge badge-slate">${noWinText}</span>`;
                 } else {
                   const won = b.winnerName === a.name;
                   const methodSuffix = b.method ? ` · ${formatShortMethod(b.method)}` : '';
@@ -1712,6 +1917,8 @@
       renderResumenView(snapshot);
     } else if (state.activeView === 'posiciones') {
       renderPosicionesView(snapshot);
+    } else if (state.activeView === 'medallero') {
+      renderMedalleroView(snapshot);
     } else if (state.activeView === 'categorias') {
       renderDivisionView();
     } else if (state.activeView === 'dia') {
@@ -1754,14 +1961,14 @@
     methodSelect.value = bout.method || 'DU (5-0)';
 
     const syncDwoState = () => {
-      const isDwo = methodSelect.value === 'DWO';
-      if (isDwo) {
+      const isNoWinner = methodSelect.value === 'DWO' || methodSelect.value === 'NC';
+      if (isNoWinner) {
         redRadio.checked = false;
         blueRadio.checked = false;
       }
-      redRadio.required = !isDwo;
-      redRadio.disabled = isDwo;
-      blueRadio.disabled = isDwo;
+      redRadio.required = !isNoWinner;
+      redRadio.disabled = isNoWinner;
+      blueRadio.disabled = isNoWinner;
     };
     methodSelect.onchange = syncDwoState;
     syncDwoState();
@@ -1816,6 +2023,36 @@
     showToast('Archivo results.json descargado. Súbelo a la carpeta data/ para publicar los cambios.');
   }
 
+  function exportAwardsDocx() {
+    if (!window.AWARDS_DOCX) {
+      showToast('No se encontró el módulo de exportación a Word.');
+      return;
+    }
+    try {
+      const snapshot = getSnapshot();
+      const { bytes, awardsData } = window.AWARDS_DOCX.generateAwardsDocxBytes(state.tournamentData, snapshot, {
+        results: state.results
+      });
+      const blob = new Blob([bytes], {
+        type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      const suffix = awardsData.closedDivisions === awardsData.totalDivisions ? 'Final' : 'Parcial';
+      a.download = `Premiacion_Copa_Hilario_Reyes_2026_${suffix}.docx`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast(
+        `Word de premiación descargado (${awardsData.closedDivisions}/${awardsData.totalDivisions} categorías cerradas).`
+      );
+    } catch (err) {
+      showToast(`Error al generar Word: ${err.message}`);
+    }
+  }
+
   function bindGlobalEvents() {
     document.querySelectorAll('.nav-tab').forEach((tab) => {
       tab.addEventListener('click', () => switchView(tab.dataset.view));
@@ -1835,6 +2072,8 @@
     });
 
     document.getElementById('export-json-btn').addEventListener('click', exportResultsJson);
+    const awardsBtn = document.getElementById('export-awards-btn');
+    if (awardsBtn) awardsBtn.addEventListener('click', exportAwardsDocx);
 
     document.getElementById('load-demo-btn').addEventListener('click', () => {
       state.results = generateDemoResults();
@@ -1934,12 +2173,12 @@
       if (!state.modalBoutContext) return;
       const formData = new FormData(e.target);
       const method = formData.get('method');
-      const isDwo = method === 'DWO';
-      const winnerSide = isDwo ? 'none' : formData.get('winner');
+      const isNoWinner = method === 'DWO' || method === 'NC';
+      const winnerSide = isNoWinner ? 'none' : formData.get('winner');
       if (!winnerSide) return;
 
       const { bout } = state.modalBoutContext;
-      const winnerValue = isDwo
+      const winnerValue = isNoWinner
         ? 'none'
         : bout.group === 'PLAYOFF'
           ? winnerSide === 'red'
@@ -2039,6 +2278,12 @@
       } else if (e.target.id === 'posiciones-gender-select') {
         state.posicionesGenderFilter = e.target.value;
         render();
+      } else if (e.target.id === 'medallero-gender-select') {
+        state.medalleroGenderFilter = e.target.value;
+        render();
+      } else if (e.target.id === 'medallero-status-select') {
+        state.medalleroStatusFilter = e.target.value;
+        render();
       } else if (e.target.id === 'schedule-day-select') {
         state.scheduleDayFilter = e.target.value;
         render();
@@ -2059,11 +2304,17 @@
     });
 
     document.querySelector('.main-content').addEventListener('input', (e) => {
-      if (e.target.id === 'athlete-search-input' || e.target.id === 'posiciones-search-input' || e.target.id === 'schedule-search-input') {
+      if (
+        e.target.id === 'athlete-search-input' ||
+        e.target.id === 'posiciones-search-input' ||
+        e.target.id === 'medallero-search-input' ||
+        e.target.id === 'schedule-search-input'
+      ) {
         const inputId = e.target.id;
         const cursorPos = e.target.selectionStart;
         if (inputId === 'athlete-search-input') state.athleteSearch = e.target.value;
         else if (inputId === 'posiciones-search-input') state.posicionesSearch = e.target.value;
+        else if (inputId === 'medallero-search-input') state.medalleroSearch = e.target.value;
         else if (inputId === 'schedule-search-input') state.scheduleSearch = e.target.value;
         render();
         const fresh = document.getElementById(inputId);

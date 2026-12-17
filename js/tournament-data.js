@@ -81,6 +81,12 @@
       "cardDiff": 5
     },
     {
+      "code": "DM (4-0)",
+      "label": "DM (4-0) · Decisión Mayoritaria",
+      "category": "decision",
+      "cardDiff": 4
+    },
+    {
       "code": "DD (4-1)",
       "label": "DD (4-1) · Decisión Dividida",
       "category": "decision",
@@ -131,6 +137,12 @@
     {
       "code": "DWO",
       "label": "DWO · Doble W.O. (0 pts ambos)",
+      "category": "wo",
+      "cardDiff": 0
+    },
+    {
+      "code": "NC",
+      "label": "NC · No Contest (Sin decisión · 0 pts ambos)",
       "category": "wo",
       "cardDiff": 0
     }
@@ -686,19 +698,19 @@
               "id": "W57-116",
               "number": 116,
               "group": "GENERAL",
-              "red": "GUADALUPE SHERLYN TORRES",
-              "redState": "CDMX",
-              "blue": "DEVANY RAMIREZ",
-              "blueState": "MICH"
+              "red": "DEVANY ESTEPHANIA EGUIA",
+              "redState": "NL",
+              "blue": "TITA REYES",
+              "blueState": "EMEX"
             },
             {
               "id": "W57-117",
               "number": 117,
               "group": "GENERAL",
-              "red": "DEVANY ESTEPHANIA EGUIA",
-              "redState": "NL",
-              "blue": "TITA REYES",
-              "blueState": "EMEX"
+              "red": "GUADALUPE SHERLYN TORRES",
+              "redState": "CDMX",
+              "blue": "DEVANY RAMIREZ",
+              "blueState": "MICH"
             }
           ]
         }

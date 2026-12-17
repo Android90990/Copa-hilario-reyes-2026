@@ -152,11 +152,13 @@
     const m = normalizeText(rawMethod);
     if (!m) return '';
     if (m === 'DWO' || m === 'DOB. W.O.' || m === 'DOB W.O.' || m === 'DOBLE W.O.' || m === 'DOBLE WO' || m === 'DOUBLE WO' || m === 'DOUBLE W.O.') return 'DWO';
+    if (m === 'NC' || m === 'NO CONTEST' || m === 'SIN DECISION' || m === 'SIN DECISIÓN') return 'NC';
     if (m === 'WO' || m === 'W.O' || m === 'W.O.') return 'W.O.';
     if (m === 'RSC-I' || m === 'RSCI' || m === 'RSC I' || m === 'RSC-INJURY') return 'RSC';
-    if (m.includes('5-0') || m === 'DU' || m === 'WP 5-0') return 'DU (5-0)';
-    if (m.includes('4-1')) return 'DD (4-1)';
-    if (m.includes('3-2')) return 'DD (3-2)';
+    if (m.includes('5-0') || m.includes('5:0') || m === 'DU' || m === 'WP 5-0') return 'DU (5-0)';
+    if (m.includes('4-0') || m.includes('4:0') || m === 'DM') return 'DM (4-0)';
+    if (m.includes('4-1') || m.includes('4:1')) return 'DD (4-1)';
+    if (m.includes('3-2') || m.includes('3:2')) return 'DD (3-2)';
     if (['KO', 'TKO', 'RSC', 'ABD', 'DQ'].includes(m)) return m;
     return String(rawMethod).trim();
   }
@@ -418,8 +420,8 @@
             };
             blockBouts.push(boutObj);
 
-            if (methodRaw === 'DWO') {
-              results[boutId] = { winner: 'none', method: 'DWO' };
+            if (methodRaw === 'DWO' || methodRaw === 'NC') {
+              results[boutId] = { winner: 'none', method: methodRaw };
             } else if (winnerRaw) {
               const wNorm = normalizeText(winnerRaw);
               let winnerVal = winnerRaw.trim();
@@ -451,8 +453,8 @@
               blueState
             });
 
-            if (methodRaw === 'DWO') {
-              results[boutId] = { winner: 'none', method: 'DWO' };
+            if (methodRaw === 'DWO' || methodRaw === 'NC') {
+              results[boutId] = { winner: 'none', method: methodRaw };
             } else if (winnerRaw) {
               const wNorm = normalizeText(winnerRaw);
               let winnerSide = null;
