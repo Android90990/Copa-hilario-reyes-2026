@@ -579,6 +579,20 @@
     };
   }
 
+  function getRealBoutCounts(bouts, resultsObj) {
+    const counts = new Map();
+    for (const b of bouts) {
+      if (b.isBye) continue;
+      const res = resultsObj ? resultsObj[b.id] : null;
+      const completed = res ? isResultCompleted(res) : Boolean(b.isCompleted);
+      const method = res ? res.method : b.method;
+      if (!completed || !method || method === 'W.O.' || method === 'DWO') continue;
+      if (b.red && !b.redMeta?.isPlaceholder) counts.set(b.red, (counts.get(b.red) || 0) + 1);
+      if (b.blue && !b.blueMeta?.isPlaceholder) counts.set(b.blue, (counts.get(b.blue) || 0) + 1);
+    }
+    return counts;
+  }
+
   function computeDivisionMedalStatus(division, divState, resultsMap, sanctionsMap) {
     const activeResults = resultsMap || {};
     const remaining = Math.max(0, (divState.totalBouts || 0) - (divState.totalCompleted || 0));
@@ -589,6 +603,9 @@
       const sf1 = divState.resolvedBoutsById[`${division.id}-SF1`];
       const sf2 = divState.resolvedBoutsById[`${division.id}-SF2`];
       const finalBout = divState.resolvedBoutsById[`${division.id}-FINAL`];
+      const allResolvedBouts = divState.jornadas.flatMap((j) => j.bouts);
+      const realCounts = getRealBoutCounts(allResolvedBouts, null);
+      const hasFought = (name) => Boolean(name) && (realCounts.get(name) || 0) > 0;
 
       const getLoser = (bout) => {
         if (!bout || !bout.isCompleted || bout.isBye || bout.isDoubleWalkover || !bout.winnerSide) return null;
@@ -613,22 +630,23 @@
         const byeGroupId = sf2.redSource?.group || 'B';
         const byeGroupDone = Boolean(divState.groupCompleted?.[byeGroupId]?.isComplete);
         const thirdRow = byeGroupDone ? (divState.groupStandings?.[byeGroupId] || [])[2] : null;
-        if (thirdRow) {
+        if (thirdRow && hasFought(thirdRow.name)) {
           bronze2Confirmed = { name: thirdRow.name, state: thirdRow.state };
         }
       } else {
-        bronze2Confirmed = getLoser(sf2);
+        const cand = getLoser(sf2);
+        if (cand && hasFought(cand.name)) bronze2Confirmed = cand;
       }
 
-      const slots = [
+      const rawSlots = [
         {
           slotIndex: 0,
           placeLabel: '1.º',
           medal: 'ORO',
           medalKey: 'gold',
-          confirmed: finalDone,
-          name: finalDone ? finalBout.winnerName : null,
-          state: finalDone ? finalBout.winnerState : '',
+          confirmed: finalDone && hasFought(finalBout.winnerName),
+          name: finalDone && hasFought(finalBout.winnerName) ? finalBout.winnerName : null,
+          state: finalDone && hasFought(finalBout.winnerName) ? finalBout.winnerState : '',
           provisionalName: finalDone
             ? finalBout.winnerName
             : finalReady
@@ -647,9 +665,9 @@
           placeLabel: '2.º',
           medal: 'PLATA',
           medalKey: 'silver',
-          confirmed: Boolean(finalLoser),
-          name: finalLoser ? finalLoser.name : null,
-          state: finalLoser ? finalLoser.state : '',
+          confirmed: Boolean(finalLoser && hasFought(finalLoser.name)),
+          name: finalLoser && hasFought(finalLoser.name) ? finalLoser.name : null,
+          state: finalLoser && hasFought(finalLoser.name) ? finalLoser.state : '',
           provisionalName: finalLoser ? finalLoser.name : 'Pendiente · Subcampeón de Gran Final',
           provisionalState: finalLoser ? finalLoser.state : '',
           tied: false,
@@ -664,9 +682,9 @@
           placeLabel: '3.º',
           medal: 'BRONCE',
           medalKey: 'bronze',
-          confirmed: Boolean(sf1Loser),
-          name: sf1Loser ? sf1Loser.name : null,
-          state: sf1Loser ? sf1Loser.state : '',
+          confirmed: Boolean(sf1Loser && hasFought(sf1Loser.name)),
+          name: sf1Loser && hasFought(sf1Loser.name) ? sf1Loser.name : null,
+          state: sf1Loser && hasFought(sf1Loser.name) ? sf1Loser.state : '',
           provisionalName: sf1Loser ? sf1Loser.name : 'Pendiente · Semifinal 1',
           provisionalState: sf1Loser ? sf1Loser.state : '',
           tied: false,
@@ -687,6 +705,8 @@
         }
       ];
 
+      const slots = isComplete ? rawSlots.filter((s) => s.confirmed && s.name) : rawSlots;
+
       const clinchedAny = [];
       if (!finalDone && finalBout) {
         if (finalBout.red && !finalBout.redMeta?.isPlaceholder && finalBout.redMeta?.confirmed) {
@@ -700,11 +720,13 @@
       return { division, isComplete, remaining, slots, clinchedAny, notes };
     }
 
-    // Round-Robin division
+    // Round-Robin division (World Boxing eligibility: must have fought at least 1 real ring bout, won or lost)
     const grp = division.groups[0];
     const grpId = grp?.id || 'GENERAL';
     const currentRows = divState.groupStandings?.[grpId] || [];
-    const maxSlots = Math.min(4, currentRows.length);
+    const groupBouts = division.jornadas.flatMap((j) => j.bouts).filter((b) => b.group === grpId);
+    const pendingBouts = groupBouts.filter((b) => !isResultCompleted(activeResults[b.id]));
+    const currentRealCounts = getRealBoutCounts(groupBouts, activeResults);
     const medalDefs = [
       { defaultPlace: '1.º', medal: 'ORO', medalKey: 'gold' },
       { defaultPlace: '2.º', medal: 'PLATA', medalKey: 'silver' },
@@ -712,16 +734,20 @@
       { defaultPlace: '4.º', medal: 'BRONCE', medalKey: 'bronze' }
     ];
 
-    if (currentRows.length === 3) {
-      notes.push('Categoría de 3 boxeadores: se premian 1.º Oro, 2.º Plata y 3.º Bronce.');
-    }
-
     if (isComplete) {
+      const eligibleRows = currentRows.filter((r) => (currentRealCounts.get(r.name) || 0) > 0);
+      const maxSlots = Math.min(4, eligibleRows.length);
+      const rankFreq = new Map();
+      for (const r of eligibleRows) {
+        rankFreq.set(r.rank, (rankFreq.get(r.rank) || 0) + 1);
+      }
+
       const slots = [];
       for (let i = 0; i < maxSlots; i++) {
-        const r = currentRows[i];
+        const r = eligibleRows[i];
         const def = medalDefs[i];
-        const placeLabel = r ? `${r.rank}.º${r.tied ? '*' : ''}` : def.defaultPlace;
+        const isTiedAmongEligible = Boolean(r && (rankFreq.get(r.rank) || 0) > 1);
+        const placeLabel = isTiedAmongEligible ? `${r.rank}.º*` : def.defaultPlace;
         slots.push({
           slotIndex: i,
           placeLabel,
@@ -732,14 +758,14 @@
           state: r ? r.state : '',
           provisionalName: r ? r.name : 'Por definir',
           provisionalState: r ? r.state : '',
-          tied: Boolean(r && r.tied),
+          tied: isTiedAmongEligible,
           pendingHint: null
         });
       }
 
       const tiedAtTop = slots.some((s, idx) => s.tied && idx < 2);
-      const fourthRow = currentRows[3];
-      const fifthRow = currentRows[4];
+      const fourthRow = eligibleRows[3];
+      const fifthRow = eligibleRows[4];
       const tiedFourthFifth = Boolean(fourthRow && fifthRow && fourthRow.rank === fifthRow.rank);
       if (tiedAtTop) {
         notes.push('Atención: existe empate (*) en los dos primeros puestos; confirmar desempate con Dirección Técnica.');
@@ -752,11 +778,18 @@
     }
 
     // Division still in progress: run strict mathematical clinch simulation when <= 4 bouts remain
-    const groupBouts = division.jornadas.flatMap((j) => j.bouts).filter((b) => b.group === grpId);
-    const pendingBouts = groupBouts.filter((b) => !isResultCompleted(activeResults[b.id]));
+    const hasPending = new Set();
+    for (const pb of pendingBouts) {
+      if (pb.red) hasPending.add(pb.red);
+      if (pb.blue) hasPending.add(pb.blue);
+    }
+    const potentiallyEligibleRows = currentRows.filter(
+      (r) => (currentRealCounts.get(r.name) || 0) > 0 || hasPending.has(r.name)
+    );
+    const maxSlots = Math.min(4, potentiallyEligibleRows.length);
 
     const slots = medalDefs.slice(0, maxSlots).map((def, i) => {
-      const prov = currentRows[i];
+      const prov = potentiallyEligibleRows[i];
       return {
         slotIndex: i,
         placeLabel: def.defaultPlace,
@@ -811,7 +844,18 @@
 
       const recurse = (depth) => {
         if (depth === pendingBouts.length) {
-          const finalRows = computeGroupStandings(grp.boxers, groupBouts, simResults, sanctionsMap);
+          const simRealCounts = getRealBoutCounts(groupBouts, simResults);
+          const allFinalRows = computeGroupStandings(grp.boxers, groupBouts, simResults, sanctionsMap);
+          const finalRows = allFinalRows.filter((r) => (simRealCounts.get(r.name) || 0) > 0);
+          const eligibleSet = new Set(finalRows.map((r) => r.name));
+
+          for (const row of allFinalRows) {
+            if (!eligibleSet.has(row.name)) {
+              possibleMedals.get(row.name).add('none');
+              possibleSlots.get(row.name).add(maxSlots);
+            }
+          }
+
           // Group indices by rank so any tie spans all its indices conservatively
           const rankIndices = new Map();
           finalRows.forEach((row, idx) => {
@@ -839,7 +883,7 @@
       recurse(0);
 
       const confirmedNames = new Set();
-      const currentOrder = new Map(currentRows.map((r, i) => [r.name, i]));
+      const currentOrder = new Map(potentiallyEligibleRows.map((r, i) => [r.name, i]));
 
       // Check exact Gold (slot 0) and exact Silver (slot 1)
       for (const [slotIdx, targetMedal] of [
