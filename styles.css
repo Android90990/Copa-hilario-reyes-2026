@@ -1767,6 +1767,310 @@ button.kpi-card.selected {
   word-break: break-word;
 }
 
+/* Medallero (Podios por Categoría) */
+.medallero-summary-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.medallero-summary-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  background: #f1f5f9;
+  color: #334155;
+  border: 1px solid var(--border);
+}
+
+.medallero-summary-pill.gold {
+  background: #fef3c7;
+  color: #92400e;
+  border-color: #fde68a;
+}
+
+.medallero-summary-pill.green {
+  background: #ecfdf5;
+  color: #065f46;
+  border-color: #a7f3d0;
+}
+
+.medallero-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.medal-div-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.medal-div-card.is-complete {
+  border-color: #fcd34d;
+}
+
+.medal-div-head {
+  background: var(--navy);
+  color: #ffffff;
+  padding: 11px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.medal-div-head.femenil {
+  background: var(--crimson);
+}
+
+.medal-div-head h3 {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.medal-status-badge {
+  flex-shrink: 0;
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+  white-space: nowrap;
+}
+
+.medal-status-badge.complete {
+  background: #fef3c7;
+  color: #78350f;
+}
+
+.medal-div-body {
+  padding: 12px 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+}
+
+.medal-slot-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.medal-slot-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-soft);
+  background: #f8fafc;
+}
+
+.medal-slot-row.confirmed.medal-gold {
+  background: #fffbeb;
+  border-color: #fcd34d;
+}
+
+.medal-slot-row.confirmed.medal-silver {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+.medal-slot-row.confirmed.medal-bronze {
+  background: #fff7ed;
+  border-color: #fdba74;
+}
+
+.medal-slot-row.pending {
+  background: #f8fafc;
+  border-style: dashed;
+  border-color: #cbd5e1;
+}
+
+.medal-slot-left {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  flex: 1;
+}
+
+.medal-tag {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 78px;
+  padding: 4px 7px;
+  border-radius: 6px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-align: center;
+}
+
+.medal-tag.gold {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #f59e0b;
+}
+
+.medal-tag.silver {
+  background: #e2e8f0;
+  color: #334155;
+  border: 1px solid #94a3b8;
+}
+
+.medal-tag.bronze {
+  background: #ffedd5;
+  color: #9a3412;
+  border: 1px solid #fb923c;
+}
+
+.medal-slot-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.medal-boxer-name {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: var(--text);
+  line-height: 1.25;
+  word-break: break-word;
+}
+
+.medal-boxer-pending {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  line-height: 1.25;
+}
+
+.medal-boxer-state {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.medal-confirm-chip {
+  flex-shrink: 0;
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #166534;
+  white-space: nowrap;
+}
+
+.medal-pending-chip {
+  flex-shrink: 0;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: #475569;
+  white-space: nowrap;
+}
+
+.medal-clinched-strip {
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: var(--radius-sm);
+  padding: 9px 11px;
+  font-size: 0.78rem;
+  color: #1e3a8a;
+}
+
+.medal-clinched-title {
+  font-weight: 800;
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.medal-clinched-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.medal-clinched-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: #ffffff;
+  border: 1px solid #93c5fd;
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-size: 0.75rem;
+  color: #0f172a;
+}
+
+.medal-clinched-range {
+  font-weight: 800;
+  color: #1d4ed8;
+}
+
+.medal-div-note {
+  margin: 0;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.medal-div-footer {
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-soft);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.medal-jump-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--navy);
+  font-weight: 800;
+  font-size: 0.8rem;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+
+.medal-jump-btn:hover {
+  text-decoration: underline;
+}
+
 /* Responsive */
 @media (max-width: 899px) {
   .kpi-grid {
@@ -1820,20 +2124,31 @@ button.kpi-card.selected {
 
 @media (max-width: 680px) {
   .nav-tabs {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 4px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 5px;
     padding: 6px 8px;
     overflow-x: visible;
   }
 
   .nav-tab {
+    flex: 1 1 28%;
+    min-width: 86px;
     padding: 9px 6px;
     font-size: 0.82rem;
     text-align: center;
     border-radius: 8px;
     border-bottom: none;
     background: rgba(255, 255, 255, 0.06);
+  }
+
+  .medallero-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .medal-slot-row {
+    flex-wrap: wrap;
   }
 
   .nav-tab.active {

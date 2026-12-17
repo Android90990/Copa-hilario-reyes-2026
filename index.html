@@ -31,6 +31,7 @@
       <div class="container nav-tabs" role="tablist">
         <button type="button" class="nav-tab active" data-view="resumen" role="tab" aria-selected="true">Resumen</button>
         <button type="button" class="nav-tab" data-view="posiciones" role="tab" aria-selected="false">Posiciones</button>
+        <button type="button" class="nav-tab" data-view="medallero" role="tab" aria-selected="false">Medallero</button>
         <button type="button" class="nav-tab" data-view="categorias" role="tab" aria-selected="false">Categorías</button>
         <button type="button" class="nav-tab" data-view="dia" role="tab" aria-selected="false">Día a Día</button>
         <button type="button" class="nav-tab" data-view="horarios" role="tab" aria-selected="false">Horarios</button>
@@ -55,6 +56,7 @@
           <input type="file" id="json-file-input" accept=".json" hidden />
         </label>
         <button type="button" id="export-json-btn" class="btn btn-sm btn-gold">💾 Exportar results.json</button>
+        <button type="button" id="export-awards-btn" class="btn btn-sm btn-light">🏅 Premiación (Word .docx)</button>
         <button type="button" id="load-demo-btn" class="btn btn-sm btn-outline-light">🥊 Simular Días 1–2</button>
         <button type="button" id="reset-results-btn" class="btn btn-sm btn-danger-soft">🗑 Reiniciar</button>
       </div>
@@ -75,6 +77,7 @@
   <main class="container main-content">
     <section id="view-resumen" class="view-panel active"></section>
     <section id="view-posiciones" class="view-panel"></section>
+    <section id="view-medallero" class="view-panel"></section>
     <section id="view-categorias" class="view-panel"></section>
     <section id="view-dia" class="view-panel"></section>
     <section id="view-horarios" class="view-panel"></section>
@@ -136,6 +139,7 @@
   <script src="js/tournament-data.js"></script>
   <script src="js/standings.js"></script>
   <script src="js/xlsx-importer.js"></script>
+  <script src="js/awards-docx.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
