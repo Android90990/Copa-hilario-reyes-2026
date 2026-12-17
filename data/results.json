@@ -1,6 +1,6 @@
 {
   "tournament": "COPA NACIONAL DE BOXEO HILARIO REYES 2026",
-  "updatedAt": "2026-12-16T19:02:00-06:00",
+  "updatedAt": "2026-12-17T11:05:00-06:00",
   "results": {
     "60-1": { "winner": "red", "method": "DD (3-2)" },
     "60-2": { "winner": "blue", "method": "W.O." },
@@ -109,6 +109,20 @@
     "90-106": { "winner": "none", "method": "DWO" },
     "90-107": { "winner": "red", "method": "DD (3-2)" },
     "W70-108": { "winner": "red", "method": "W.O." },
-    "W70-109": { "winner": "blue", "method": "DD (3-2)" }
+    "W70-109": { "winner": "blue", "method": "DD (3-2)" },
+    "W54-110": { "winner": "red", "method": "W.O." },
+    "W54-111": { "winner": "red", "method": "W.O." },
+    "55-112": { "winner": "none", "method": "DWO" },
+    "55-113": { "winner": "red", "method": "W.O." },
+    "W57-115": { "winner": "red", "method": "W.O." },
+    "60-118": { "winner": "blue", "method": "W.O." },
+    "60-119": { "winner": "red", "method": "W.O." },
+    "60-120": { "winner": "blue", "method": "W.O." },
+    "W65-121": { "winner": "red", "method": "W.O." },
+    "W75-124": { "winner": "blue", "method": "W.O." },
+    "W75-125": { "winner": "red", "method": "W.O." },
+    "80-126": { "winner": "red", "method": "W.O." },
+    "90-128": { "winner": "red", "method": "W.O." },
+    "90-129": { "winner": "blue", "method": "W.O." }
   }
 }
